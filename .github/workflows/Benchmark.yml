@@ -1,21 +1,14 @@
-name: Benchmarks
-
+name: Benchmark
 on:
-  pull_request_target:
-    branches: [ main ]
+  pull_request:
     paths-ignore:
       - 'README.md'
       - 'CHANGELOG.md'
       - 'test/**'
       - 'docs/**'
   push:
-    branches:
-      - main
-
+    branches: [main]
 jobs:
-  bench:
+  benchmark:
     uses: JuliaSpacePhysics/actions/.github/workflows/benchmark.yml@main
-    permissions:
-      actions: write
-      contents: read
-      pull-requests: write
+    permissions: {actions: write, contents: read}
