@@ -66,6 +66,7 @@ VERSION >= v"1.11" && eval(Meta.parse("""
 include("info.jl")
 include("constants.jl")
 include("types.jl")
+include("batch.jl")
 include("FieldModels/FieldModels.jl")
 include("gdz.jl")
 include("vec2.jl")

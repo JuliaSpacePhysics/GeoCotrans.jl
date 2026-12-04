@@ -16,10 +16,10 @@ rotation(::F, ::F, ::Any) where {F <: Frame} = one(SMatrix{3, 3, Float64})
     transform(to, x::Union{FrameVector, AbstractPoint}, t)
 
 Transform `x` from reference frame `from` to `to` at time(s) `t`, e.g. `transform(GEO => GSM, x, t)`.
-`from` can be omitted for tagged coordinates (`GEO(...)`, `GeodeticPoint(...)`, `SphericalPoint(...)`).
+`from` can be omitted for tagged coordinates (`GEO(...)`, `GeodeticPoint(...)`, `SphericalPoint(...)`) and vectors of them; a given `from` must match their frame.
 `from`/`to` may carry a representation, e.g. `Geodetic() => GSM` or `GSM => (GSE, Spherical())`; otherwise components are Cartesian.
 
-`x` may be a 3-vector or a batched matrix (see [`GeoCotrans`](@ref) conventions).
+For batched inputs and time arguments, see the [`GeoCotrans`](@ref) conventions.
 """
 function transform end
 
@@ -73,6 +73,20 @@ end
     return _tagged(f1, r1, _converter((f0, r0), (f1, r1), t)(x))
 end
 
+@inline transform(To, x::AbstractVector{<:Union{AbstractVector, AbstractPoint}}, t) = _transform_tagged(To, x, t)
+
+# one converter when the element type fixes the coordinate system, else per sample
+@inline function _transform_tagged(spec, x, t)
+    c0 = _eltype_csys(eltype(unwrap(x)))
+    isnothing(c0) && return _map_samples(t -> v -> transform(spec, v, t), x, t)
+    spec isa Pair && _check_frame_match(_csys(spec.first)[1], c0[1])
+    c1 = _csys(spec isa Pair ? spec.second : spec)
+    return _map_samples(x, t) do t
+        g = _converter(c0, c1, t)
+        v -> _tagged(c1..., g(v))
+    end
+end
+
 _tagged(f, ::Cartesian3, x) = FrameVector(f, x)
 _tagged(f, ::Spherical, x) = SphericalPoint(f, x)
 _tagged(::Frame{:GEO}, ::Geodetic, x) = GeodeticPoint(x[1], x[2], x[3])
@@ -89,37 +103,26 @@ transform(p::Pair, x::Tuple, t) = transform(p, SVector(x), t)
 _apply(g, x) = g(x)
 _apply(g, x::AbstractArray) = rebuild(x, g(unwrap(x)))
 
-# each element is one sample; `t` broadcasts as in the matrix path
-@inline function transform(p::Pair, x::AbstractVector{<:AbstractVector}, t)
-    U, bt = unwrap(x), Base.broadcastable(t)
-    isempty(axes(bt)) || return rebuild(x, _rotate(p).(U, bt))
-    g = _converter(p, bt[])
-    return rebuild(x, map(v -> g(SVector{3}(v)), U))
+# resolve specs once, outside the per-sample loop
+@inline function transform(p::Pair, x::AbstractVector{<:Union{AbstractVector, AbstractPoint}}, t)
+    _may_have_tags(unwrap(x)) && return _transform_tagged(p, x, t)
+    c0, c1 = _csys(p.first), _csys(p.second)
+    return _map_samples(t -> _converter(c0, c1, t), x, t)
 end
 
-# matrix path: `t` follows broadcast rules as in `mapsamples`
 @inline function transform(p::Pair, A::AbstractMatrix, t; dim = nothing)
-    dim = _sampledim(A, dim)
+    c0, c1 = _csys(p.first), _csys(p.second)
     bt = Base.broadcastable(t)
-    isempty(axes(bt)) || return mapsamples(_rotate(p), A, bt; dim)
-    (f0, r0), (f1, r1) = _csys(p.first), _csys(p.second)
-    if !(r0 isa Cartesian3 && r1 isa Cartesian3)
-        g = _converter((f0, r0), (f1, r1), bt[])
-        return mapsamples(x -> g(SVector{3}(x)), A; dim)
+    # Cartesian at one time: rotate all samples in one product
+    if isempty(axes(bt)) && c0[2] isa Cartesian3 && c1[2] isa Cartesian3
+        R, U = rotation(c0[1], c1[1], bt[]), unwrap(A)
+        return rebuild(A, _sampledim(A, dim) == 2 ? R * U : transpose(R * transpose(U)))
     end
-    R, U = rotation(f0, f1, bt[]), unwrap(A)
-    return rebuild(A, dim == 2 ? R * U : transpose(R * transpose(U)))
+    return _map_samples(t -> _converter(c0, c1, t), A, t; dim)
 end
-
-# plain matrices stack samples as columns; keyed containers (e.g. DimArray) declare their time dimension
-_sampledim(A, dim) = dimnum(A, dim)
-_sampledim(A, ::Nothing) = something(tdimnum(A), 2)
 
 # containers carrying their own times (e.g. DimArray, KeyedArray)
 @inline transform(p::Pair, A::AbstractMatrix; dim=nothing) = transform(p, A, times(A, dim); dim)
-
-_rotate(p::Pair) = _rotate(_csys(p.first), _csys(p.second))
-_rotate(c0, c1) = (x, t) -> _converter(c0, c1, t)(SVector{3}(x))
 
 for F1 in FRAME_NAMES, F2 in FRAME_NAMES
     F1 == F2 && continue

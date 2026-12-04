@@ -276,6 +276,12 @@ end
     @test transform(Geodetic() => GSM, [g_raw g_raw], t) ≈ [g_gsm g_gsm]
     @test transform(GSM => Geodetic(), [g_gsm g_gsm], [t, t]) ≈ [g_raw g_raw]
 
+    tagged = only(transform(GSM, [g], t))
+    @test tagged isa FrameVector{Frame{:GSM}} && tagged ≈ GSM(g_gsm)
+    @test transform(GSM, [v_gsw], [t]) ≈ [gsm]
+    @test_throws ArgumentError transform(GSE => GSM, [gei], t)
+    @test_throws ArgumentError transform(GSE => GSM, AbstractVector{Float64}[gei], t)  # tags behind an abstract eltype
+
     # frame mismatch is caught
     @test_throws ArgumentError transform(GSE => GSM, gei, t)
 
@@ -291,7 +297,7 @@ end
     # matrix path: per-sample times
     ts = [t + Hour(i) for i in 0:4]
     B = transform(GEI => GSM, A, ts; dim = 2)
-    @test B ≈ gei2gsm(A, ts; dim = 2)
+    @test B ≈ stack(rotation(GEI => GSM, ti) * v for (v, ti) in zip(eachcol(A), ts))
 
     # matrix path: dim = 1
     A1 = permutedims(A)

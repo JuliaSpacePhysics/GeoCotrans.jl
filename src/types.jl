@@ -90,6 +90,10 @@ Base.isapprox(a::AbstractPoint, b::AbstractPoint; kw...) =
 
 const _Tagged = Union{FrameVector, AbstractPoint}
 
+_eltype_csys(::Type{<:FrameVector{F}}) where {F} = Base.issingletontype(F) ? (F(), Cartesian3()) : nothing
+_eltype_csys(::Type{<:SphericalPoint{F}}) where {F} = Base.issingletontype(F) ? (F(), Spherical()) : nothing
+_eltype_csys(::Type) = nothing
+
 _cartesian(x) = x
 _cartesian(x::AbstractPoint) = to_cartesian(representation(x), x)
 
