@@ -115,6 +115,8 @@ end
     @test B ≈ B_true
     model = IGRF()
     @test model(r, θ, φ, t) ≈ B
+    @test IGRF(; degree = 1)(r, θ, φ, t) ≈ igrf_B(r, θ, φ, t; max_degree = 1)
+    @test_throws ArgumentError IGRF(; degree = 14)
 
     @info @b $igrf_B($r, $θ, $φ, $t), $model($r, $θ, $φ, $t)
 

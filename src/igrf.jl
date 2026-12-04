@@ -24,17 +24,16 @@ function igrf_Benu(𝐫, t)
     return sph2enu(igrf_B(r, θ, φ, t)..., gdlat, θ)
 end
 
-const IGRF14 = SphericalHarmonicModel("IGRF-14", IGRF_COEFFS; radius = R🜨, frame = GEO())
-
 """
-    IGRF()
+    IGRF(; degree = 13, order = degree) -> SphericalHarmonicModel
 
 International Geomagnetic Reference Field (IGRF-14): Earth's main field with coefficients at 5-year epochs
 from 1965 to 2030, linearly interpolated in time. Valid for years 1965–2030 (errors outside).
+Truncate the spherical harmonic expansion with `degree` / `order` (e.g. `IGRF(; degree = 1)` for dipole).
 
-    (m::IGRF)(𝐫, t; from, to) -> B
-    (m::IGRF)(r, θ, φ, t; kw...)
-    (m::IGRF)(R::AbstractMatrix, [times]; dim, kw...)
+    m(𝐫, t; from, to) -> B
+    m(r, θ, φ, t; kw...)
+    m(R::AbstractMatrix, [times]; dim, kw...)
 
 Magnetic field [nT] at position(s) `𝐫` and time(s) `t`.
 
@@ -53,16 +52,8 @@ m(GSM(3.0, 0.0, 1.0), t)                      # Cartesian GSM in, Cartesian GSM 
 m(rand(3, 6), Date.(2015:2020); from = GSM())   # 3×6 matrix, one time per column
 ```
 """
-struct IGRF <: InternalFieldModel end
-
-native_csys(::IGRF) = native_csys(IGRF14)
-Base.@deprecate getcsys(m::IGRF) GeoCotrans.native_csys(m)
-reference_radius(::IGRF) = reference_radius(IGRF14)
-# degree/order constant-fold from the global
-evalmodel(::IGRF, r, θ, φ, t) = evalsph(IGRF14.coeffs(t), r, θ, φ, IGRF14.degree, IGRF14.order)
-evalmodel(::IGRF, ::Cartesian3, 𝐫, t) = evalsph_car(IGRF14.coeffs(t), 𝐫..., IGRF14.degree, IGRF14.order)
-eval_csys(::IGRF, from) = eval_csys(IGRF14, from)
-freeze(::IGRF, t) = freeze(IGRF14, t)
+IGRF(; degree = IGRF_degree, order = degree) =
+    SphericalHarmonicModel("IGRF-14", IGRF_COEFFS; radius = R🜨, frame = GEO(), degree, order)
 
 """Alias for `IGRF()(args...; kw...)`; see [`IGRF`](@ref)."""
 igrf(args...; kw...) = IGRF()(args...; kw...)

@@ -56,7 +56,7 @@ export CoordinateVector, getcsys
 export get_mlt
 export trace, find_magequator
 VERSION >= v"1.11" && eval(Meta.parse("""
-    public frame, frametype, at, freeze, native_csys,
+    public frame, frametype, representation, at, freeze, native_csys,
         SphericalHarmonicModel, GaussCoefficients, TimeVaryingGaussCoefficients,
         evalmodel, reference_radius, dipole_tilt
 """))
