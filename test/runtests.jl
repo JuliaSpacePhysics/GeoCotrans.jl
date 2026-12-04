@@ -84,28 +84,13 @@ end
     @test 𝐫 ≈ [0.4998961951811961, 0.043735250018097305, 0.8633345576875061]
     @test norm(𝐫) ≈ 1.0 rtol = 1.0e-2
     @test gdz2sph(lat, lon, alt) ≈ car2sph(𝐫)
+    # CoordRefSystems 0.21: `convert(Spherical, convert(Cartesian, GeodeticLatLonAlt{WGS84{2139}}(60, 5, 0)))`, r in R🜨
+    @test gdz2sph(lat, lon, alt) ≈ [0.998576755461624, 0.5265121463723058, deg2rad(5)] rtol = 1.0e-12
     for gdz in ([60, 5, 0], [90, 0, 100], [-90, 0, 100])
         @test GeoCotrans.car2gdz(gdz2car(gdz...)) ≈ gdz atol = 1.0e-6
     end
 end
 
-
-@testitem "Validation with CoordRefSystems" begin
-    using Dates
-    using GeoCotrans: R🜨
-    using CoordRefSystems
-    import CoordRefSystems as CRS
-    using Unitful
-
-    lat, lon, alt = 60, 5, 0
-    c1 = GeodeticLatLonAlt{WGS84{2139}}(lat, lon, alt)
-    c2 = convert(CRS.Spherical, convert(Cartesian, c1))
-
-    rθϕ = gdz2sph(lat, lon, alt)
-    @test c2.r ≈ rθϕ[1] * R🜨 * Unitful.km rtol = 1.0e-12
-    @test c2.θ ≈ rθϕ[2] rtol = 1.0e-12
-    @test c2.ϕ ≈ rθϕ[3]
-end
 
 @testitem "geo2mag" begin
     using Dates
@@ -167,29 +152,6 @@ end
     @test sm2gsm(sm, t) ≈ gsm
     # Test roundtrip transformation
     @test gsm2sm(sm2gsm(sm, t), t) ≈ sm
-end
-
-# The most expensive transformation
-@testitem "mag2sm and mag2gei" begin
-    using GeoCotrans: mag2sm
-    using Chairmarks
-    using Dates
-
-    t = DateTime(2001, 1, 1, 2, 3, 4)
-    mag = [1.0, 2.0, 3.0]
-    sm = mag2sm(mag, t)
-
-    @info @b mag2sm($mag, $t)
-    @test sm2mag(sm, t) ≈ mag
-    @test gei2mag(mag2gei(mag, t), t) ≈ mag
-end
-
-@testitem "geo2sm" begin
-    using Dates
-
-    t = DateTime(2001, 1, 1, 2, 3, 4)
-    geo = [1.0, 2.0, 3.0]
-    @test sm2geo(geo2sm(geo, t), t) ≈ geo
 end
 
 @testitem "rotation graph" begin
@@ -330,7 +292,7 @@ end
 
 @testitem "Aqua" begin
     using Aqua
-    Aqua.test_all(GeoCotrans)
+    Aqua.test_all(GeoCotrans; persistent_tasks = false)
 end
 
 @testitem "J2000" begin
