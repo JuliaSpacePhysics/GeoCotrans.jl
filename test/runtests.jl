@@ -196,7 +196,8 @@ end
     @test a(x...) ≈ IGRF()(x, t)
     A = [3.0 4.0; 0.0 0.5; 1.0 1.5]
     expected = hcat((IGRF()(p, t; from = GSM) for p in eachcol(A))...)
-    @test a(A) ≈ expected
+    @test a(A; dim = 2) ≈ expected
+    @test_throws DimensionMismatch a(ones(4, 2); dim = 2, scale = 1)
     @test a(permutedims(A); dim = 1) ≈ permutedims(expected)
     @test IGRF()([GSM(c) for c in eachcol(A)], t) ≈ eachcol(expected)
 end
@@ -226,7 +227,7 @@ end
     @test frame(:GSE) === frame("gse") === frame("Gse") === GSE
     @test frame("foo") === nothing
     @test_throws ArgumentError transform(Geodetic => GSM, x, t)  # a type is not a spec
-    @test_throws ArgumentError transform("gse" => SM, [x x], [t, t])
+    @test_throws ArgumentError transform("gse" => SM, [x x], [t, t]; dim = 2)
     @test_throws ArgumentError transform((:GSM, Spherical()) => GEO, x, t)
 end
 
@@ -270,8 +271,8 @@ end
     # raw components take the spec's representation
     @test transform(Geodetic() => GSM, g_raw, t) ≈ g_gsm
     @test transform(GEI => (GSM, Spherical()), x, t) ≈ car2sph(R * x)
-    @test transform(Geodetic() => GSM, [g_raw g_raw], t) ≈ [g_gsm g_gsm]
-    @test transform(GSM => Geodetic(), [g_gsm g_gsm], [t, t]) ≈ [g_raw g_raw]
+    @test transform(Geodetic() => GSM, [g_raw g_raw], t; dim = 2) ≈ [g_gsm g_gsm]
+    @test transform(GSM => Geodetic(), [g_gsm g_gsm], [t, t]; dim = 2) ≈ [g_raw g_raw]
 
     tagged = only(transform(GSM, [g], t))
     @test tagged isa FrameVector{Frame{:GSM}} && tagged ≈ GSM(g_gsm)
@@ -289,7 +290,7 @@ end
 
     # matrix path: scalar time builds rotation once
     A = rand(3, 5)
-    @test transform(GEI => GSM, A, t) ≈ R * A
+    @test transform(GEI => GSM, A, t; dim = 2) ≈ R * A
 
     # matrix path: per-sample times
     ts = [t + Hour(i) for i in 0:4]
@@ -299,7 +300,7 @@ end
     # matrix path: dim = 1
     A1 = permutedims(A)
     @test transform(GEI => GSM, A1, ts; dim = 1) ≈ permutedims(B)
-    @test transform(GEI => GSM, A, Ref(t)) ≈ R * A
+    @test transform(GEI => GSM, A, Ref(t); dim = 2) ≈ R * A
 
     # vectors of vectors: one sample per element
     vs = [A[:, i] for i in 1:3]

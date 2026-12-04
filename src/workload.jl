@@ -6,9 +6,9 @@ function workload()
     sm2mag(r, dt)
     A = [1.0 2.0; 3.0 4.0; 5.0 6.0]
     ts = [dt, dt + Day(1)]
-    geo2gsm(A, ts)
-    IGRF()(A, ts; from = GSM)
-    get_mlt(A, ts)
+    geo2gsm(A, ts; dim = 2)
+    IGRF()(A, ts; dim = 2, from = GSM)
+    get_mlt(A, ts; dim = 2)
     return
 end
 

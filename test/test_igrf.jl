@@ -127,8 +127,8 @@ end
         @test model(GeodeticPoint(90, 0, 100), t) ≈ enu_expected(GeodeticPoint(90, 0, 100)) atol = 1.0e-8
         gdz_col = collect(Tuple(𝐫))
         gdz_array = [gdz_col;; gdz_col]
-        @test model(gdz_array, [t, t]; from = Geodetic()) ≈ [B_true B_true]
-        @test model(gdz_array, t; from = Geodetic()) ≈ [B_true B_true]
+        @test model(gdz_array, [t, t]; dim = 2, from = Geodetic()) ≈ [B_true B_true]
+        @test model(gdz_array, t; dim = 2, from = Geodetic()) ≈ [B_true B_true]
         # `Geodetic()` implies GEO, whatever the input frame
         @test model(transform(GSM, GEO(𝐫), t), t; to = Geodetic()) ≈ B_true
         @test_throws ArgumentError model(𝐫, t; to = (GSM, Geodetic()))
