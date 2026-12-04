@@ -1,8 +1,9 @@
 # Compute dipole parameters (θ, φ, x0, y0, z0, b0) from IGRF coefficients.
 function get_dipole_terms(g, h)
     # Extract coefficients
-    g10, g11, g20, g21, g22 = g[2], g[3], g[4], g[5], g[6]
-    h11, h21, h22 = h[3], h[5], h[6]
+    g10, g11 = get_coeff(g, 1, 0), get_coeff(g, 1, 1)
+    g20, g21, g22 = get_coeff(g, 2, 0), get_coeff(g, 2, 1), get_coeff(g, 2, 2)
+    h11, h21, h22 = get_coeff(h, 1, 1), get_coeff(h, 2, 1), get_coeff(h, 2, 2)
 
     θ, φ, b0 = calc_dipole_angle(g10, g11, h11)
     b02 = b0^2
@@ -30,20 +31,18 @@ end
 """
     calc_dipole_angle(time)
 
-Return dipole tilt angle θ, longitude/phase φ and strength b0 (nT)
+Return dipole colatitude `θ`, east longitude `φ` [rad], and strength `b0` [nT].
 """
 calc_dipole_angle(time) = calc_dipole_angle(_get_igrf_dipole_coeffs(time)...)
 
 """
     calc_dipole_geo(time)
 
-Compute dipole direction in GEO coordinates.
+Compute dipole unit vector in GEO coordinates.
 """
 function calc_dipole_geo(time)
-    θ, φ = calc_dipole_angle(time)
-    sθ, cθ = sincos(θ)
-    sφ, cφ = sincos(φ)
-    return SA[sθ * cφ, sθ * sφ, cθ]
+    g10, g11, h11 = _get_igrf_dipole_coeffs(time)
+    return -normalize(SA[g11, h11, g10])
 end
 
 calc_dipole_gei(time) = rotation(GEO, GEI, time) * calc_dipole_geo(time)

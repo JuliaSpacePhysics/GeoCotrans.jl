@@ -2,11 +2,9 @@
 Transform coordinate and field between coordinate systems.
 """
 
-function transform_to end
-
 to_cartesian(::Spherical, r) = sph2car(r)
 to_cartesian(::Cartesian3, r) = r
-to_cartesian(::Geodetic, r) = gdz2car(r...)
+to_cartesian(::Geodetic, r) = gdz2car(r)
 from_cartesian(::Spherical, r) = car2sph(r)
 from_cartesian(::Cartesian3, r) = r
 from_cartesian(::Geodetic, r) = car2gdz(r)

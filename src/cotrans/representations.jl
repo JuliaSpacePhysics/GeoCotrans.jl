@@ -9,7 +9,7 @@ car2sph(x, y, z) = car2sph(promote(x, y, z)...)
 
 function car2sph(x::T, y::T, z::T) where {T}
     r = sqrt(x^2 + y^2 + z^2)
-    r < 1.0e-10 && return zero(SVector{3, T})
+    r < 1.0e-10 * oneunit(r) && return zero(SVector{3, typeof(r)})
     θ = atan(hypot(x, y), z)
     φ = atan(y, x)
     (φ < 0) && (φ += 2π)
@@ -18,7 +18,7 @@ end
 
 function car2sph(Bx, By, Bz, x, y, z)
     r = sqrt(x^2 + y^2 + z^2)
-    r < 1.0e-10 && return SA[Bz, 0.0, 0.0]
+    r < 1.0e-10 * oneunit(r) && return SA[float(Bz), zero(float(Bz)), zero(float(Bz))]
     ρ = sqrt(x^2 + y^2)
     sinφ, cosφ = iszero(ρ) ? (zero(ρ), one(ρ)) : (y / ρ, x / ρ)
     return _sph_basis(ρ / r, z / r, sinφ, cosφ) * SA[Bx, By, Bz]
@@ -47,6 +47,7 @@ _sph_basis(sinθ, cosθ, sinφ, cosφ) = SA[
 
 """
     car2sphd(x, y, z) -> [r, θ, φ]
+    car2sphd(Bx, By, Bz, x, y, z) -> [Br, Bθ, Bφ]
 
 [`car2sph`](@ref) with angles in degrees.
 """
@@ -54,13 +55,16 @@ function car2sphd(x, y, z)
     r, θ, φ = car2sph(x, y, z)
     return SA[r, rad2deg(θ), rad2deg(φ)]
 end
+car2sphd(Bx, By, Bz, x, y, z) = car2sph(Bx, By, Bz, x, y, z)
 
 """
     sphd2car(r, θ, φ) -> [x, y, z]
+    sphd2car(Br, Bθ, Bφ, r, θ, φ) -> [Bx, By, Bz]
 
 [`sph2car`](@ref) with angles in degrees.
 """
 sphd2car(r, θ, φ) = sph2car(r, deg2rad(θ), deg2rad(φ))
+sphd2car(Br, Bθ, Bφ, r, θ, φ) = sph2car(Br, Bθ, Bφ, r, deg2rad(θ), deg2rad(φ))
 
 """
     gdz2sph(lat, lon, alt) -> [r, θ, φ]
@@ -71,6 +75,7 @@ function gdz2sph(lat, lon, alt)
     ρ, z = _gdz_meridian(lat, alt)
     return SA[hypot(ρ, z) / R🜨, atan(ρ, z), deg2rad(lon)]
 end
+gdz2sph(r) = gdz2sph(r...)
 
 """
     gdz2car(lat, lon, alt; scale = R🜨) -> [x, y, z]
@@ -82,6 +87,7 @@ function gdz2car(lat, lon, alt; scale = R🜨)
     sinλ, cosλ = sincosd(lon)
     return SA[ρ * cosλ, ρ * sinλ, z] ./ scale
 end
+gdz2car(r; kw...) = gdz2car(r...; kw...)
 
 # (ρ, z) [km] in the meridian plane
 function _gdz_meridian(lat, alt)
@@ -112,7 +118,18 @@ end
 
 car2gdz(r; kw...) = car2gdz(r...; kw...)
 
-car2enu(B, r) = sph2enu(car2sph(B, r)..., car2gdz(r)[1], car2sph(r)[2])
+function car2enu(B, r)
+    lat, lon = car2gdz(r)
+    sinφ, cosφ = sincosd(lat)
+    sinλ, cosλ = sincosd(lon)
+    # rows: ê, n̂, û
+    M = SA[
+        -sinλ cosλ zero(sinλ)
+        -sinφ * cosλ -sinφ * sinλ cosφ
+        cosφ * cosλ cosφ * sinλ sinφ
+    ]
+    return M * SA[B[1], B[2], B[3]]
+end
 
 # spherical `B` at geodetic latitude `lat` [deg] and colatitude `θ` to (east, north, up)
 function sph2enu(Br, Bθ, Bφ, lat, θ)

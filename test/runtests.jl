@@ -98,14 +98,12 @@ end
     using Unitful
 
     lat, lon, alt = 60, 5, 0
-    c1 = GeocentricLatLonAlt{WGS84{2139}}(lat, lon, alt)
+    c1 = GeodeticLatLonAlt{WGS84{2139}}(lat, lon, alt)
     c2 = convert(CRS.Spherical, convert(Cartesian, c1))
 
     rθϕ = gdz2sph(lat, lon, alt)
-    @test c2.r ≈ rθϕ[1] * R🜨 * Unitful.km rtol = 1.0e-5
-    @test_broken c2.r ≈ rθϕ[1] * R🜨 * Unitful.km rtol = 1.0e-6
-    @test c2.θ ≈ rθϕ[2] rtol = 1.0e-2 # our implementation is not as accurate
-    @test_broken c2.θ ≈ rθϕ[2] rtol = 1.0e-5
+    @test c2.r ≈ rθϕ[1] * R🜨 * Unitful.km rtol = 1.0e-12
+    @test c2.θ ≈ rθϕ[2] rtol = 1.0e-12
     @test c2.ϕ ≈ rθϕ[3]
 end
 
