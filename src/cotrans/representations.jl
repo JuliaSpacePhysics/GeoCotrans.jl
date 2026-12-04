@@ -37,6 +37,8 @@ function sph2car(r, θ, φ)
 end
 
 sph2car(Br, Bθ, Bφ, _, θ, φ) = transpose(_sph_basis(sincos(θ)..., sincos(φ)...)) * SA[Br, Bθ, Bφ]
+sph2car(s::SphericalPoint) = sph2car(s.r, s.θ, s.φ)
+sph2car(B, s::SphericalPoint) = sph2car(B..., s.r, s.θ, s.φ)
 
 # rows: r̂, θ̂, φ̂
 _sph_basis(sinθ, cosθ, sinφ, cosφ) = SA[
@@ -76,6 +78,7 @@ function gdz2sph(lat, lon, alt)
     return SA[hypot(ρ, z) / R🜨, atan(ρ, z), deg2rad(lon)]
 end
 gdz2sph(r) = gdz2sph(r...)
+gdz2sph(g::GeodeticPoint) = gdz2sph(g.lat, g.lon, g.alt)
 
 """
     gdz2car(lat, lon, alt; scale = R🜨) -> [x, y, z]
@@ -88,6 +91,7 @@ function gdz2car(lat, lon, alt; scale = R🜨)
     return SA[ρ * cosλ, ρ * sinλ, z] ./ scale
 end
 gdz2car(r; kw...) = gdz2car(r...; kw...)
+gdz2car(g::GeodeticPoint; kw...) = gdz2car(g.lat, g.lon, g.alt; kw...)
 
 # (ρ, z) [km] in the meridian plane
 function _gdz_meridian(lat, alt)

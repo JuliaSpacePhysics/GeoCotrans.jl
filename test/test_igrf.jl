@@ -54,6 +54,9 @@ end
     @test m(x, θ, φ, t; from = GSM) ≈ m(r, θ, φ, t; from = (GSM, Spherical()))
     @test_throws ArgumentError m(x, θ, φ, t; from = Cartesian3())
     @test m(x, 0u"km", 2x, t; from = GSM) ≈ m(r, 0.0, 2r, t; from = GSM)
+    @test m(SphericalPoint(GSM, x, θ, φ), t) ≈ m(r, θ, φ, t; from = (GSM, Spherical()))
+    gsw = GSW([-400.0, -40.0, 0.0])
+    @test m(gsw(x, 0u"km", 2x), t) ≈ m(gsw(r, 0.0, 2r), t)
     a = GeoCotrans.at(m, t)
     @test a(uconvert(u"m", x), θ, φ) ≈ m(r, θ, φ, t)
     @test a([x, 0u"km", 2x]) ≈ m([x, 0u"km", 2x], t)
@@ -119,11 +122,11 @@ end
     @test model(r, θ, φ, t; to = Cartesian3()) ≈ sph2car(B, [r, θ, φ])
     @test (@b $model($r, $θ, $φ, $t; to = Cartesian3())).allocs == 0
 
-    @testset "GDZ and Array input" begin
-        𝐫 = GDZ(60.39299, 5.32415)
+    @testset "GeodeticPoint and Array input" begin
+        𝐫 = GeodeticPoint(60.39299, 5.32415)
         t = Date(2021, 3, 28)
         B_true = [458.89660058, 14996.72893889, -49019.55372591]
-        enu_expected(g) = let lat = g[1], lon = g[2], rθφ = gdz2sph(g...)
+        enu_expected(g) = let lat = g.lat, lon = g.lon, rθφ = gdz2sph(g)
             B_car = sph2car(model(rθφ..., t), rθφ)
             e = [-sind(lon), cosd(lon), 0]
             n = [-sind(lat) * cosd(lon), -sind(lat) * sind(lon), cosd(lat)]
@@ -132,9 +135,10 @@ end
         end
         @test model(𝐫, t) ≈ B_true
         @test model(𝐫, t) ≈ enu_expected(𝐫) atol = 1.0e-8
-        @test model(GDZ(90, 0, 100), t) ≈ enu_expected(GDZ(90, 0, 100)) atol = 1.0e-8
-        gdz_array = [𝐫;; 𝐫]
-        @test model(gdz_array, [t, t]; from = GDZ()) ≈ [B_true B_true]
+        @test model(GeodeticPoint(90, 0, 100), t) ≈ enu_expected(GeodeticPoint(90, 0, 100)) atol = 1.0e-8
+        gdz_col = collect(Tuple(𝐫))
+        gdz_array = [gdz_col;; gdz_col]
+        @test model(gdz_array, [t, t]; from = Geodetic()) ≈ [B_true B_true]
         @test model(gdz_array, t; from = Geodetic()) ≈ [B_true B_true]
         # `Geodetic()` implies GEO, whatever the input frame
         @test model(transform(GSM, GEO(𝐫), t), t; to = Geodetic()) ≈ B_true
@@ -153,6 +157,8 @@ end
         in_csys = (GSM, Spherical())
         @test model(rθφ, t; from = in_csys) == model(rθφ, t; from = in_csys, to = in_csys)
         @test model(rθφ, t; from = in_csys) ≈ car2sph(B_true, r)
+        @test model(SphericalPoint(GSM, rθφ), t) ≈ car2sph(B_true, r)
+        @test model(SphericalPoint(GEO, 1.5, 0.5, 1.0), t) ≈ model(1.5, 0.5, 1.0, t)
     end
 
     @testset "Cartesian input on the polar axis" begin

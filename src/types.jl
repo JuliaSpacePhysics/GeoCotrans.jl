@@ -1,7 +1,6 @@
-using StaticArrays: Size
-
 abstract type AbstractReferenceFrame end
 abstract type AbstractRepresentation end
+abstract type AbstractPoint end
 
 "Named singleton reference frame (e.g. `GEO = Frame{:GEO}()`, `GSM = Frame{:GSM}()`)."
 struct Frame{S} <: AbstractReferenceFrame end
@@ -11,49 +10,96 @@ struct Spherical <: AbstractRepresentation end
 struct Geodetic <: AbstractRepresentation end
 
 """
-    getcsys(x)
+    FrameVector(frame, x, y, z)
 
-Coordinate system `(frame, representation)` of coordinate `x`; `nothing` if unknown.
+Cartesian 3-vector (position or field vector) tagged with reference frame `frame`.
+Frame callables build it directly: `GEO(x, y, z)`, `GSM(x, y, z)`.
+
+Operations that commute with rotations keep the tag: `+`, `-`, scalar `*` and `/`, `×`, `normalize`;
+`⋅`, `norm` give scalars.
+Other operations (broadcasting, `M * v`, …) act on components and return an untagged `SVector`.
 """
-getcsys(::Any) = nothing
-
-include("FieldModels/FieldModels.jl")
-
-"""
-    CoordinateVector{F, R}(x, y, z) <: FieldVector{3}
-
-`FieldVector` tagged with reference frame `F` and representation `R` (`Cartesian3` by default).
-
-`getcsys(v)` returns `(F(), R())`.
-"""
-struct CoordinateVector{F, R, T} <: FieldVector{3, T}
+struct FrameVector{F <: AbstractReferenceFrame, T} <: StaticVector{3, T}
+    frame::F
     x::T
     y::T
     z::T
-    CoordinateVector{F, R, T}(x, y, z) where {F, R, T} = (_check_csys(F(), R()); new{F, R, T}(x, y, z))
 end
 
-function CoordinateVector{F, R}(x::T, y::T, z::T) where {F, R, T}
-    return CoordinateVector{F, R, T}(x, y, z)
+FrameVector(f::AbstractReferenceFrame, x, y, z) = FrameVector(f, promote(x, y, z)...)
+FrameVector(f::AbstractReferenceFrame, v) = FrameVector(f, v[1], v[2], v[3])
+
+Base.@propagate_inbounds function Base.getindex(v::FrameVector, i::Int)
+    @boundscheck 1 <= i <= 3 || throw(BoundsError(v, i))
+    return i == 1 ? v.x : i == 2 ? v.y : v.z
+end
+_svec(v::FrameVector) = SVector(v.x, v.y, v.z)
+
+_check_frame_match(expected, got) =
+    expected == got || throw(ArgumentError("frame mismatch: expected $(repr(expected)), got $(repr(got))"))
+_same_frame(a::FrameVector, b::FrameVector) = (_check_frame_match(a.frame, b.frame); a.frame)
+
+Base.:+(a::FrameVector, b::FrameVector) = FrameVector(_same_frame(a, b), _svec(a) + _svec(b))
+Base.:-(a::FrameVector, b::FrameVector) = FrameVector(_same_frame(a, b), _svec(a) - _svec(b))
+Base.:-(v::FrameVector) = FrameVector(v.frame, -_svec(v))
+Base.:*(s::Number, v::FrameVector) = FrameVector(v.frame, s * _svec(v))
+Base.:*(v::FrameVector, s::Number) = FrameVector(v.frame, _svec(v) * s)
+Base.:/(v::FrameVector, s::Number) = FrameVector(v.frame, _svec(v) / s)
+LinearAlgebra.dot(a::FrameVector, b::FrameVector) = (_same_frame(a, b); dot(_svec(a), _svec(b)))
+LinearAlgebra.cross(a::FrameVector, b::FrameVector) = FrameVector(_same_frame(a, b), cross(_svec(a), _svec(b)))
+LinearAlgebra.normalize(v::FrameVector) = FrameVector(v.frame, normalize(_svec(v)))
+
+# `isequal` must agree with `hash`, which (as for any `AbstractArray`) ignores the frame
+Base.:(==)(a::FrameVector, b::FrameVector) = a.frame == b.frame && _svec(a) == _svec(b)
+Base.isequal(a::FrameVector, b::FrameVector) = isequal(a.frame, b.frame) && isequal(_svec(a), _svec(b))
+Base.isapprox(a::FrameVector, b::FrameVector; kw...) = a.frame == b.frame && isapprox(_svec(a), _svec(b); kw...)
+
+"""
+    SphericalPoint(frame, r, θ, φ)
+    SphericalPoint(frame, (r, θ, φ))
+
+Point `(r, θ colatitude [rad], φ east longitude [rad])` in spherical coordinates of `frame`.
+"""
+struct SphericalPoint{F <: AbstractReferenceFrame, R, A} <: AbstractPoint
+    frame::F
+    r::R
+    θ::A
+    φ::A
 end
 
-CoordinateVector{F}(x, y, z) where {F} = CoordinateVector{F, Cartesian3}(x, y, z)
-CoordinateVector{F, R}(x, y, z) where {F, R} =
-    CoordinateVector{F, R}(promote(x, y, z)...)
+function SphericalPoint(f::AbstractReferenceFrame, r, θ, φ)
+    r, θ, φ = _promote_point(r, θ, φ)
+    return SphericalPoint{typeof(f), typeof(r), typeof(θ)}(f, r, θ, φ)
+end
+SphericalPoint(f, rθφ) = SphericalPoint(f, rθφ[1], rθφ[2], rθφ[3])
+
+Base.Tuple(s::SphericalPoint) = (s.r, s.θ, s.φ)
+Base.show(io::IO, s::SphericalPoint) =
+    print(io, "SphericalPoint(", s.frame, ", r=", s.r, ", θ=", s.θ, ", φ=", s.φ, ")")
+
+# a length (possibly Unitful) and two angles; unitless components share one type
+_promote_point(len::Real, a::Real, b::Real) = promote(len, a, b)
+_promote_point(len, a, b) = (len, promote(a, b)...)
+
+Base.broadcastable(p::AbstractPoint) = Ref(p)
+Base.:(==)(a::AbstractPoint, b::AbstractPoint) =
+    frame(a) == frame(b) && representation(a) == representation(b) && Tuple(a) == Tuple(b)
+Base.hash(p::AbstractPoint, h::UInt) = hash(Tuple(p), hash(frame(p), hash(representation(p), h)))
+Base.isapprox(a::AbstractPoint, b::AbstractPoint; kw...) =
+    frame(a) == frame(b) && representation(a) == representation(b) && isapprox(SVector(Tuple(a)), SVector(Tuple(b)); kw...)
+
+const _Tagged = Union{FrameVector, AbstractPoint}
 
 _cartesian(x) = x
-_cartesian(x::CoordinateVector{F, R}) where {F, R} = to_cartesian(R(), x)
+_cartesian(x::AbstractPoint) = to_cartesian(representation(x), x)
 
-StaticArrays.similar_type(::Type{CoordinateVector{C, R, T1}}, ::Type{T2}, ::Size{(3,)}) where {C, R, T1, T2} =
-    CoordinateVector{C, R, T2}
-
-(f::Frame)(x, y, z) = CoordinateVector{typeof(f)}(x, y, z)
-function (f::Frame)(𝐫)
-    @assert length(𝐫) == 3
+(f::AbstractReferenceFrame)(x, y, z) = FrameVector(f, x, y, z)
+function (f::AbstractReferenceFrame)(𝐫)
     c = frame(𝐫)
-    !isnothing(c) && @assert c === f
+    isnothing(c) || _check_frame_match(f, c)
     x = _cartesian(𝐫)
-    return CoordinateVector{typeof(f)}(x[1], x[2], x[3])
+    length(x) == 3 || throw(DimensionMismatch("expected 3 components, got $(length(x))"))
+    return FrameVector(f, x)
 end
 
 const FRAME_NAMES = (:GEI, :GEO, :GSM, :GSE, :MAG, :SM, :J2000)
@@ -73,11 +119,10 @@ end
 
 description(::Frame{S}) where {S} = FrameDescriptions[S]
 
-getcsys(::CoordinateVector{C, R}) where {C, R} = (C(), R())
-
 # get the reference frame
 frame(::Any) = nothing
-frame(::CoordinateVector{F}) where {F} = F()
+frame(v::FrameVector) = v.frame
+frame(s::SphericalPoint) = s.frame
 frame(f::AbstractReferenceFrame) = f
 frame(csys::Tuple{AbstractReferenceFrame, AbstractRepresentation}) = csys[1]
 # by name (`:GSE`, `"gse"`), e.g. from CDF `COORDINATE_SYSTEM` metadata. Symbols compare by identity so literals constant-fold.
@@ -121,11 +166,12 @@ end
 _csys(x::Union{Symbol, AbstractString}, _ = nothing) = throw(ArgumentError("frame names are not coordinate specs; use `GeoCotrans.frame($(repr(x)))`"))
 _csys(::Nothing, (f0, r0) = (nothing, Cartesian3())) = (_checked_frame(f0), r0)
 # untagged positions carry no coordinate system
-_pos_csys(x::CoordinateVector, _) = (frame(x), representation(x))
+_pos_csys(x::_Tagged, _) = (frame(x), representation(x))
 _pos_csys(_, default) = default
 # get the coordinate representation
 representation(::Any) = nothing
 representation(::AbstractReferenceFrame) = Cartesian3()
 representation(r::AbstractRepresentation) = r
-representation(::CoordinateVector{F, R}) where {F, R} = R()
+representation(::FrameVector) = Cartesian3()
+representation(::SphericalPoint) = Spherical()
 representation(csys::Tuple{AbstractReferenceFrame, AbstractRepresentation}) = csys[2]

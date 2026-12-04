@@ -1,0 +1,1 @@
+- `getcsys(x)` → `GeoCotrans.frame(x)` / `GeoCotrans.representation(x)` for coordinates, `GeoCotrans.native_csys(model)` for models.

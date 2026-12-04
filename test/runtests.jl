@@ -11,25 +11,35 @@ using TestItems, TestItemRunner
     end
 end
 
-@testitem "Frames and Representations" begin
-    using GeoCotrans: getcsys, representation
-    # Default coordinate representation is Cartesian3
-    @test representation(GEO) == Cartesian3()
-end
-
-@testitem "CoordinateVector" begin
-    using Dates
-    using GeoCotrans: framename, getcsys, GDZ, GEO, GSM, GSW, Geodetic, representation
+@testitem "Frames, points and FrameVectors" begin
+    using Dates, LinearAlgebra
+    using GeoCotrans: Frame, frame, framename, representation, SVector
 
     @test framename(GEO) === :GEO
     @test framename(GSW([-400.0, 0.0, 0.0])) === :GSW
+    @test representation(GEO) == Cartesian3()
 
-    𝐫 = GDZ(; lon = 60, lat = 0, alt = 5)
-    @test getcsys(𝐫) == getcsys(GDZ) == (GEO, Geodetic())
-    @test 𝐫 .* 2.0 isa GeoCotrans.CoordinateVector{GeoCotrans.Frame{:GEO}, Geodetic}
-    @test representation(𝐫) == Geodetic()
-    @test_throws ArgumentError GDZ(; alt = 5)
-    @test_throws ArgumentError GeoCotrans.CoordinateVector{GeoCotrans.Frame{:GSM}, Geodetic}(0, 60, 5)
+    # points carry frame and representation but are not vectors
+    g = GeodeticPoint(; lon = 60, lat = 0, alt = 5)
+    (; lat, lon, alt) = g
+    @test (lat, lon, alt) == (0, 60, 5)
+    @test (frame(g), representation(g)) == (GEO, Geodetic())
+    @test !(g isa AbstractVector)
+    @test_throws UndefKeywordError GeodeticPoint(; alt = 5)
+    @test g == GeodeticPoint(0.0, 60.0, 5.0) && hash(g) == hash(GeodeticPoint(0.0, 60.0, 5.0))
+    @test g != SphericalPoint(GEO, 0, 60, 5)
+    @test !(SphericalPoint(GSM, 2, 0.5, 1) ≈ SphericalPoint(GEO, 2, 0.5, 1))
+
+    v = GEO(1, 2, 3)
+    @test sizeof(GEO(1.0, 2.0, 3.0)) == 24
+    # operations commuting with rotations keep the frame; component-wise ones and linear maps drop it
+    @test 2v - GEO(1, 1, 1) === GEO(1, 3, 5)
+    @test GEO(1, 0, 0) × GEO(0, 1, 0) === GEO(0, 0, 1)
+    @test v .* 2 isa SVector && rotation(GEO => GSM, DateTime(2020)) * v isa SVector
+    # tagged operands must share the frame; untagged ones compare by components
+    @test_throws ArgumentError v + GSM(1, 2, 3)
+    @test v != GSM(1, 2, 3) && !(v ≈ GSM(1, 2, 3))
+    @test v == [1, 2, 3]
 end
 
 @testitem "gse2gsm" begin
@@ -41,7 +51,7 @@ end
     gsm = gse2gsm(gse, t)
     @test gsm isa AbstractVector
     @test size(gsm) == (3,)
-    @test_throws AssertionError gse2gsm(GeoCotrans.CoordinateVector{GeoCotrans.Frame{:GSM}, Cartesian3}(1, 2, 3), t)
+    @test_throws ArgumentError gse2gsm(GSM(1, 2, 3), t)
 
     # Test GSE->GSM transformation
     # Data from Python test case
@@ -106,7 +116,7 @@ end
     dipole_mag = rotation(GEO => MAG, t) * dipole_geo
     @test dipole_mag ≈ [0, 0, 1]
 
-    # Test CoordinateVector transformation
+    # Test vector transformation
     geo = [2.8011944117533565, -2.4048913761357267, 4.5066403602406275]
     mag = geo2mag(geo, t)
     r_mag = [2.298686529948157, 1.8997853069109853, 5.004683409035982]
@@ -147,7 +157,7 @@ end
     μ = dipole_tilt(t)
     @test dipole_gsm ≈ [sin(μ), 0, cos(μ)]
 
-    # Test CoordinateVector transformation
+    # Test vector transformation
     gsm = [-5.1, 0.3, 2.8]
     sm = gsm2sm(gsm, t)
     sm_geopack_true = [-2.9670092644479498, 0.3, 5.004683409035982]
@@ -225,6 +235,7 @@ end
 
 @testitem "transform interface" begin
     using Dates
+    using GeoCotrans: Frame
     using LinearAlgebra
     using DimensionalData
 
@@ -235,30 +246,38 @@ end
     @test transform(GEI => GSM, x, t) ≈ R * x
     @test transform(GEI => GSM, Tuple(x), t) ≈ R * x
 
-    # CoordinateVector: frame inferred via internal vector type
-    gei = GeoCotrans.CoordinateVector{GeoCotrans.Frame{:GEI}, Cartesian3}(1.0, 2.0, 3.0)
+    # FrameVector: frame inferred from tagged vector
+    gei = GEI(1.0, 2.0, 3.0)
     gsm = transform(GSM, gei, t)
-    @test gsm isa GeoCotrans.CoordinateVector{GeoCotrans.Frame{:GSM}, Cartesian3}
-    @test gsm ≈ gei2gsm(gei, t)
-    @test transform(GEI => GSM, gei, t) ≈ gsm
-    @test transform(GEI => GSM, gei, t) isa GeoCotrans.CoordinateVector{GeoCotrans.Frame{:GSM}, Cartesian3}
+    @test gsm isa FrameVector{Frame{:GSM}} && gsm ≈ gei2gsm(gei, t)
+    @test transform(GEI => GSM, gei, t) === gsm
+
+    # GSW tagged vectors preserve frame through transform
+    gsw_frame = GSW([-400.0, -40.0, 0.0])
+    v_gsw = transform(gsw_frame, gsm, t)
+    @test v_gsw isa FrameVector{typeof(gsw_frame)}
+    @test transform(GSM, v_gsw, t) ≈ gsm
+    @test_throws ArgumentError transform(GSW([-500.0, 0.0, 0.0]) => GSM, v_gsw, t)
 
     # non-Cartesian representations are converted first
-    @test transform(GEO => GSM, GDZ(60.0, 5.0, 100.0), t) ≈ geo2gsm(GeoCotrans.gdz2car(60.0, 5.0, 100.0), t)
-    @test transform(GEI => GSM, GeoCotrans.CoordinateVector{GeoCotrans.Frame{:GEI}, Spherical}(2.0, 0.5, 1.0), t) ≈ R * sph2car(2.0, 0.5, 1.0)
-    @test GEO(GDZ(60.0, 5.0, 100.0)) ≈ GeoCotrans.gdz2car(60.0, 5.0, 100.0)
-    g = GDZ(60.0, 5.0, 100.0)
-    g_gsm = geo2gsm(GeoCotrans.gdz2car(60.0, 5.0, 100.0), t)
-    g_back = transform(GDZ(), GSM(g_gsm), t)
-    @test g_back isa GeoCotrans.CoordinateVector{GeoCotrans.Frame{:GEO}, Geodetic} && g_back ≈ g
+    g = GeodeticPoint(60.0, 5.0, 100.0)
+    g_raw = collect(Tuple(g))
+    @test transform(GEO => GSM, g, t) ≈ geo2gsm(GeoCotrans.gdz2car(g), t)
+    s_gei = SphericalPoint(GEI, 2.0, 0.5, 1.0)
+    @test transform(GEI => GSM, s_gei, t) ≈ R * sph2car(2.0, 0.5, 1.0)
+    @test transform((GSM, Spherical()), gei, t) ≈ SphericalPoint(GSM, car2sph(R * gei))
+    @test GEI(s_gei) ≈ sph2car(2.0, 0.5, 1.0)
+    g_gsm = geo2gsm(GeoCotrans.gdz2car(g), t)
+    g_back = transform(Geodetic(), GSM(g_gsm), t)
+    @test g_back ≈ g
     # raw components take the spec's representation
-    @test transform(GDZ() => GSM, collect(g), t) ≈ g_gsm
+    @test transform(Geodetic() => GSM, g_raw, t) ≈ g_gsm
     @test transform(GEI => (GSM, Spherical()), x, t) ≈ car2sph(R * x)
-    @test transform(GDZ() => GSM, [g g], t) ≈ [g_gsm g_gsm]
-    @test transform(GSM => GDZ(), [g_gsm g_gsm], [t, t]) ≈ [g g]
+    @test transform(Geodetic() => GSM, [g_raw g_raw], t) ≈ [g_gsm g_gsm]
+    @test transform(GSM => Geodetic(), [g_gsm g_gsm], [t, t]) ≈ [g_raw g_raw]
 
     # frame mismatch is caught
-    @test_throws AssertionError transform(GSE => GSM, gei, t)
+    @test_throws ArgumentError transform(GSE => GSM, gei, t)
 
     # identity
     @test transform(GEI => GEI, x, t) == x

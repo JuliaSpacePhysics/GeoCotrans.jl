@@ -10,9 +10,9 @@ function evalmodel end
 """
     native_csys(model)
 
-Default `(frame, representation)` of a untagged input.
+Default `(frame, representation)` of untagged input; every model defines it.
 """
-native_csys(model) = getcsys(model)
+function native_csys end
 
 """Precompute time-dependent state at `t`."""
 freeze(model, t) = model
@@ -48,7 +48,7 @@ eval_csys(a::At, from) = (a.csys[1], Cartesian3())
 eval_csys(a::At{<:Any, <:Any, <:UniformScaling}, from) = eval_csys(a.model, from)
 function evalmodel(a::At, r::AbstractRepresentation, 𝐫, ::Any; kw...)
     csys = (native_csys(a.model)[1], r)
-    return transpose(a.R) * _evaluate(a.model, a.R * SVector{3}(𝐫), a.t; from = csys, to = csys, kw...)
+    return transpose(a.R) * _evaluate(a.model, a.R * SVector{3}(_components(𝐫)), a.t; from = csys, to = csys, kw...)
 end
 Base.show(io::IO, a::At) = print(io, "at(", a.model, ", ", a.t, ", ", a.csys[1], ")")
 
@@ -68,12 +68,15 @@ end
 @inline (m::MagneticFieldModel)(x, y, z, t = nothing; kw...) = _evaluate(m, x, y, z, t; kw...)
 @inline _evaluate(m, x, y, z, t; kw...) = _evaluate(m, SA[x, y, z], t; kw...)
 
+_components(c::AbstractPoint) = Tuple(c)
+_components(𝐫) = 𝐫
+
 @inline (m::MagneticFieldModel)(A::AbstractMatrix; dim = nothing, kw...) = m(A, times(A, dim); dim, kw...)
 @inline (m::MagneticFieldModel)(A::AbstractMatrix, ts; dim = nothing, kw...) = mapsamples(_evaluator(m, kw), A, ts; dim = _sampledim(A, dim))
 _evaluator(m, kw) = (x, t) -> m(SVector{3}(x), t; kw...)
 
-_scale_pos(::Spherical, pos, s) = SVector{3, Float64}(pos[1] * s, pos[2], pos[3])
-_scale_pos(::Cartesian3, pos, s) = SVector{3, Float64}(pos[1] * s, pos[2] * s, pos[3] * s)
+_scale_pos(::Spherical, pos, s) = (c = _components(pos); SA[c[1] * s, c[2], c[3]])
+_scale_pos(::Cartesian3, pos, s) = SA[pos[1] * s, pos[2] * s, pos[3] * s]
 
 # Evaluate a model with automatic coordinate transformation
 function evaluate_model(model, pos, t, from, to; scale = nothing, kw...)
@@ -88,4 +91,4 @@ end
 evaluate_model(model, pos, t, from, ::Any, to; kw...) = evaluate_model(model, pos, t, from, to; kw...)
 
 eval_csys(model, from) = native_csys(model)
-evalmodel(m, ::AbstractRepresentation, 𝐫, t; kw...) = evalmodel(m, 𝐫..., t; kw...)
+evalmodel(m, ::AbstractRepresentation, 𝐫, t; kw...) = evalmodel(m, _components(𝐫)..., t; kw...)
