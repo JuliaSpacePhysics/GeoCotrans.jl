@@ -73,7 +73,7 @@ end
     return _tagged(f1, r1, _converter((f0, r0), (f1, r1), t)(x))
 end
 
-@inline transform(To, x::AbstractVector{<:Union{AbstractVector, AbstractPoint}}, t) = _transform_tagged(To, x, t)
+@inline transform(To, x::_SampleVector, t) = _transform_tagged(To, x, t)
 
 # one converter when the element type fixes the coordinate system, else per sample
 @inline function _transform_tagged(spec, x, t)
@@ -104,7 +104,7 @@ _apply(g, x) = g(x)
 _apply(g, x::AbstractArray) = rebuild(x, g(unwrap(x)))
 
 # resolve specs once, outside the per-sample loop
-@inline function transform(p::Pair, x::AbstractVector{<:Union{AbstractVector, AbstractPoint}}, t)
+function transform(p::Pair, x::_SampleVector, t)
     _may_have_tags(unwrap(x)) && return _transform_tagged(p, x, t)
     c0, c1 = _csys(p.first), _csys(p.second)
     return _map_samples(t -> _converter(c0, c1, t), x, t)
