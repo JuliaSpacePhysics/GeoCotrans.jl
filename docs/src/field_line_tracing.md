@@ -18,7 +18,7 @@ sol = trace(GEO(3.0, 0.0, 0.0), t, Tsit5())
 
 ## Plotting with Makie
 
-Here's a complete example showing how to trace and visualize magnetic field lines using GLMakie:
+Here's a complete example showing how to trace and visualize magnetic field lines using CairoMakie:
 
 ```@example trace
 using GeoCotrans, OrdinaryDiffEqTsit5, Dates

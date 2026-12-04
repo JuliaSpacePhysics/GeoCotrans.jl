@@ -1,17 +1,7 @@
-const coord_text = Dict(
-    :geo => "Geographic (GEO)",
-    :gei => "Geocentric Equatorial Inertial (GEI)",
-    :gse => "Geocentric Solar Ecliptic (GSE)",
-    :gsm => "Geocentric Solar Magnetospheric (GSM)",
-    :mag => "Geomagnetic (MAG)",
-    :sm => "Solar Magnetic (SM)",
-    :j2000 => "J2000 Geocentric Equatorial (J2000)",
-)
-
 const FrameDescriptions = Dict(
     :GEI => "Geocentric Equatorial Inertial (GEI) reference frame.",
     :GEO => "Geocentric Geographic (GEO) reference frame.",
-    :GSM => """Geocentric Solar Magnetospheric (GSM) reference frame.""",
+    :GSM => "Geocentric Solar Magnetospheric (GSM) reference frame.",
     :GSE => "Geocentric Solar Ecliptic (GSE) reference frame.",
     :MAG => "Geomagnetic (MAG) reference frame.",
     :SM => "Solar Magnetic (SM) reference frame.",

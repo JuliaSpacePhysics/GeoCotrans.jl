@@ -13,6 +13,7 @@ Transformations between geocentric reference frames, IGRF-14 geomagnetic field, 
 - [`GSM`](@ref): $(description(GSM))
 - [`GSE`](@ref): $(description(GSE))
 - [`GEI`](@ref): $(description(GEI))
+- [`J2000`](@ref): $(description(J2000))
 - [`MAG`](@ref): $(description(MAG))
 - [`SM`](@ref): $(description(SM))
 - [`GSW`](@ref)`(v)`: Geocentric Solar Wind reference frame.
@@ -23,7 +24,7 @@ Transformations between geocentric reference frames, IGRF-14 geomagnetic field, 
 ## Coordinate transformations
 
 - [`transform`](@ref)`(from => to, x, t)`: generic frame transform.
-- [`rotation`](@ref)`(from, to, t)`: the underlying 3×3 rotation matrix.
+- [`rotation`](@ref)`(from => to, t)`: the underlying 3×3 rotation matrix.
 - `a2b(x, t)` shortcuts for every pair of frames, e.g. [`gse2gei`](@ref), [`geo2gsm`](@ref).
 - Representation: [`car2sph`](@ref), [`sph2car`](@ref) (radians); [`car2sphd`](@ref), [`sphd2car`](@ref) (degrees).
 
@@ -54,7 +55,11 @@ export Spherical, Cartesian3, Geodetic, GDZ, gdz2sph
 export CoordinateVector, getcsys
 export get_mlt
 export trace, find_magequator
-VERSION >= v"1.11" && eval(Meta.parse("public frame, frametype, at, freeze, native_csys"))
+VERSION >= v"1.11" && eval(Meta.parse("""
+    public frame, frametype, at, freeze, native_csys,
+        SphericalHarmonicModel, GaussCoefficients, TimeVaryingGaussCoefficients,
+        evalmodel, reference_radius, dipole_tilt
+"""))
 
 include("info.jl")
 include("constants.jl")
