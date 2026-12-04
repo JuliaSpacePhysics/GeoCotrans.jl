@@ -1,0 +1,1 @@
+- Plain matrices passed as batches require `dim`; they no longer default to columns: `geo2gsm(A, t)` with `A` `3×N` → `geo2gsm(A, t; dim = 2)` (same for `transform`, `get_mlt` and field models).

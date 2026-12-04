@@ -41,7 +41,7 @@ end
 
 (a::At)(𝐫; kw...) = _evaluate(a, 𝐫, a.t; kw...)
 (a::At)(x, y, z; kw...) = _evaluate(a, x, y, z, a.t; kw...)
-(a::At)(xs::_Batch; dim = nothing, kw...) = _map_samples(_ -> v -> a(v; kw...), xs, nothing; dim)
+(a::At)(xs::_Batch; dim = nothing, kw...) = mapsamples(v -> a(_sample(v); kw...), xs; dim)
 native_csys(a::At) = a.csys
 eval_csys(a::At, from) = (a.csys[1], Cartesian3())
 # without rotation the model may read any representation of its frame
