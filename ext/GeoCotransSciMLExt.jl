@@ -49,11 +49,12 @@ function trace(
     callback=nothing,
     kwargs...
 )
+    dir in (1, -1) || throw(ArgumentError("dir must be 1 or -1, got $dir"))
     u0, B = frozen_field(model, pos, t, from)
     check_start(u0, r0, rlim)
     # FullSpecialize: DiffEqBase >= 7.21.2 type-erases callbacks of AutoSpecialize problems
     # and calls them via invokelatest (~3x allocations per trace)
-    prob = ODEProblem{false,SciMLBase.FullSpecialize}(field_line_ode, u0, (0.0, maxs), (B, sign(dir)))
+    prob = ODEProblem{false,SciMLBase.FullSpecialize}(field_line_ode, u0, (0.0, maxs), (B, float(dir)))
     callback = CallbackSet(boundary_callback(r0, rlim), callback)
     return solve(prob, solver; callback, kwargs...)
 end
@@ -67,14 +68,20 @@ function find_magequator(pos, t, solver; model=IGRF(), from=nothing, r0=1.0, rli
     g0 = dBds(u0)
     g0 == 0 && return (; pos=u0, Bmin=norm(B(u0)), s=0.0)
     dir = -sign(g0)  # walk downhill in |B|
+    found = Ref(false)
     # terminate at the upcrossing of d|B|/ds along the trace;
     # interp_points=2 since |B| extrema are ~Re apart, far coarser than the steps
-    equator = ContinuousCallback((u, s, integrator) -> dir * dBds(u), terminate!, nothing; interp_points=2)
+    equator = ContinuousCallback(
+        (u, s, integrator) -> dir * dBds(u),
+        integrator -> (found[] = true; terminate!(integrator)),
+        nothing;
+        interp_points = 2,
+    )
     callback = CallbackSet(boundary_callback(r0, rlim), equator)
     prob = ODEProblem{false,SciMLBase.FullSpecialize}(field_line_ode, u0, (0.0, maxs), (B, dir))
     sol = solve(prob, solver; callback, save_everystep=false, kw...)
+    found[] || return nothing  # stopped at r0/rlim/maxs, not at a minimum
     u, s = sol.u[end], sol.t[end]
-    abs(dBds(u)) > 1.0e-6 * norm(B(u)) && return nothing  # stopped at r0/rlim/maxs, not at a minimum
     return (; pos=u, Bmin=norm(B(u)), s=dir * s)
 end
 

@@ -10,7 +10,7 @@ Trace a magnetic field line through `pos` (in `from`) at time `t` with a SciML O
 
 # Keyword Arguments
 - `model = IGRF()`: Magnetic field model to use
-- `dir = 1`: Tracing direction (+1 for parallel to B, -1 for anti-parallel)
+- `dir = 1`: `+1` traces parallel to B, `-1` anti-parallel (opposite of GEOPACK `TRACE`)
 - `r0 = 1.0`: Inner radial boundary (Earth radii)
 - `rlim = 10.0`: Outer radial boundary (Earth radii)
 - `maxs = 100.0`: Maximum arc length for integration

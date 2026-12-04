@@ -1,11 +1,8 @@
-using LinearAlgebra
-
 """
     evalsph(coeffs, r, θ, φ, max_degree, max_order = max_degree) -> [B_r, B_θ, B_φ]
 
 Evaluate the magnetic field at a point in spherical coordinates with
 Schmidt semi-normalized Gauss coefficients `coeffs.g`, `coeffs.h`; `r` is in units of the model's reference radius.
-```
 """
 @inline function evalsph(coeffs, r, θ, φ, max_degree, max_order = max_degree)
     r, θ, φ = float.(promote(r, θ, φ))
@@ -47,11 +44,12 @@ function _schmidt_recurrence(l, m)
     return ((2l + 1) / s′, s / s′, s)
 end
 
-# Columns α, γ, s in the triangular layout of `get_coeff`
-struct SchmidtTable
-    α::Vector{Float64}
-    γ::Vector{Float64}
-    s::Vector{Float64}
+# Columns in the triangular layout of `get_coeff`, so `_pair` loads orders m, m + 1 as one vector.
+# Mutable so an inline struct in an `@atomic` field is read under a lock
+mutable struct SchmidtTable
+    const α::Vector{Float64}
+    const γ::Vector{Float64}
+    const s::Vector{Float64}
 end
 Base.@propagate_inbounds get_coeff(t::SchmidtTable, l, m) = (get_coeff(t.α, l, m), get_coeff(t.γ, l, m), get_coeff(t.s, l, m))
 
@@ -67,10 +65,15 @@ const SCHMIDT_RECURRENCE = SchmidtRecurrence(SchmidtTable(Float64[], Float64[], 
 end
 
 @noinline function grow_schmidt_recurrence!(n)
+    need = coeff_size(n)
     rows = [_schmidt_recurrence(l, m) for l in 0:n for m in 0:l]
     table = SchmidtTable(getindex.(rows, 1), getindex.(rows, 2), getindex.(rows, 3))
-    @atomic SCHMIDT_RECURRENCE.table = table
-    return table
+    while true
+        old = @atomic SCHMIDT_RECURRENCE.table
+        length(old.α) >= need && return old
+        (_, ok) = @atomicreplace SCHMIDT_RECURRENCE.table old => table
+        ok && return table
+    end
 end
 
 # The Pₗᵐ(cos θ) recursion runs in l at fixed m and is fused with the field sums. 
@@ -237,17 +240,17 @@ struct TimeVaryingGaussCoefficients{T, P <: Tuple}
     epochs::Vector{T}
     pieces::Vector{P}
     function TimeVaryingGaussCoefficients(epochs::Vector{T}, pieces::Vector{P}) where {T, P <: Tuple}
-        length(epochs) >= 2 || error("at least two epochs are required")
-        length(pieces) == length(epochs) - 1 || error("need one piece per interval between epochs")
-        issorted(epochs) || error("epochs must be sorted")
-        allequal(size(c.g) for p in pieces for c in p) || error("coefficient sets must have the same size")
+        length(epochs) >= 2 || throw(ArgumentError("at least two epochs are required"))
+        length(pieces) == length(epochs) - 1 || throw(DimensionMismatch("need one piece per interval between epochs"))
+        issorted(epochs) || throw(ArgumentError("epochs must be sorted"))
+        allequal(size(c.g) for p in pieces for c in p) || throw(DimensionMismatch("coefficient sets must have the same size"))
         return new{T, P}(epochs, pieces)
     end
 end
 
-function TimeVaryingGaussCoefficients(epochs::Vector, coefficients::Vector{<:GaussCoefficients})
+function TimeVaryingGaussCoefficients(epochs::AbstractVector, coefficients::AbstractVector{<:GaussCoefficients})
     pieces = [(c0, GaussCoefficients(c1.g - c0.g, c1.h - c0.h)) for (c0, c1) in zip(coefficients, @view coefficients[2:end])]
-    return TimeVaryingGaussCoefficients(epochs, pieces)
+    return TimeVaryingGaussCoefficients(convert(Vector, epochs), pieces)
 end
 
 @inline function (c::TimeVaryingGaussCoefficients)(t)
