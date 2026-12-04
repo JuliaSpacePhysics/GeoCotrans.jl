@@ -202,6 +202,7 @@ end
     expected = hcat((IGRF()(p, t; from = GSM) for p in eachcol(A))...)
     @test a(A) ≈ expected
     @test a(permutedims(A); dim = 1) ≈ permutedims(expected)
+    @test IGRF()([GSM(c) for c in eachcol(A)], t) ≈ eachcol(expected)
 end
 
 @testitem "GSW" begin
