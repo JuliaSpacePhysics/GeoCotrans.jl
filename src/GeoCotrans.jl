@@ -58,9 +58,9 @@ export get_mlt
 export trace, find_magequator
 VERSION >= v"1.11" && eval(Meta.parse("""
     public Frame, AbstractReferenceFrame, AbstractPoint,
-        frame, framename, representation, gdz2sph, gdz2car, car2gdz, at, freeze, native_csys,
-        SphericalHarmonicModel, GaussCoefficients, TimeVaryingGaussCoefficients,
-        evalmodel, reference_radius, dipole_tilt
+        frame, framename, representation, gdz2sph, gdz2car, car2gdz,
+        MagneticFieldModel, at, freeze, native_csys, evalmodel, reference_radius, dipole_tilt,
+        SphericalHarmonicModel, GaussCoefficients
 """))
 
 include("info.jl")

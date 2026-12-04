@@ -1,0 +1,1 @@
+- Abstract types `InternalFieldModel`, `ExternalFieldModel`, `CompositeFieldModel` → subtype `MagneticFieldModel`; combine models with `a + b`. Custom models define `evalmodel` instead of `evaluate_model`.

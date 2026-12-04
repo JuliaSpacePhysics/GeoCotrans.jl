@@ -202,6 +202,26 @@ end
     @test IGRF()([GSM(c) for c in eachcol(A)], t) ≈ eachcol(expected)
 end
 
+@testitem "model sum" begin
+    using Dates
+    using GeoCotrans: at, SA, MagneticFieldModel
+
+    struct GSMLinear <: MagneticFieldModel end
+    GeoCotrans.native_csys(::GSMLinear) = (GSM, Cartesian3())
+    GeoCotrans.evalmodel(::GSMLinear, x, y, z, t) = SA[x, 2y, 3z]
+
+    t = DateTime(2001, 1, 1, 2, 3, 4)
+    m, l = IGRF(), GSMLinear()
+    s = m + l + m
+    terms(r, t; kw...) = 2 * m(r, t; kw...) + l(r, t; kw...)
+    r = [1.2, 0.3, -0.5]
+    @test s(r, t) ≈ terms(r, t; from = (GEO, Spherical()))  # untagged: the first term's csys
+    @test s(GSM(r...), t; to = (GEO, Spherical())) ≈ terms(GSM(r...), t; to = (GEO, Spherical()))
+    @test at(s, t, GSM)(r; from = GSM, to = GEO) ≈ terms(r, t; from = GSM, to = GEO)
+    A = [r [3.0, 0.0, 1.0]]
+    @test s(A, [t, t]; dim = 2, from = GSM) ≈ reduce(hcat, [terms(p, t; from = GSM) for p in eachcol(A)])
+end
+
 @testitem "GSW" begin
     using Dates
     using LinearAlgebra

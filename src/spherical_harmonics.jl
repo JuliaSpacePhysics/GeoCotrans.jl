@@ -267,12 +267,12 @@ end
     throw(DomainError(t, "outside the coefficient epochs $(first(c.epochs)) to $(last(c.epochs))"))
 
 """
-    SphericalHarmonicModel(name, coeffs; radius, frame, degree, order) <: InternalFieldModel
+    SphericalHarmonicModel(name, coeffs; radius, frame, degree, order)
 
 Internal field model in `frame` from coefficients `coeffs`;
 positions are in units of `radius`, and `degree`/`order` truncate the expansion.
 """
-struct SphericalHarmonicModel{C, R, F} <: InternalFieldModel
+struct SphericalHarmonicModel{C, R, F} <: MagneticFieldModel
     name::String
     coeffs::C
     radius::R

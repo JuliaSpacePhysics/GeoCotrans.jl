@@ -1,9 +1,11 @@
-abstract type MagneticFieldModel end
+"""
+    MagneticFieldModel
 
-abstract type InternalFieldModel <: MagneticFieldModel end
-# External (magnetospheric) magnetic field models
-abstract type ExternalFieldModel <: MagneticFieldModel end
-abstract type CompositeFieldModel <: MagneticFieldModel end
+Supertype of field models, called as `model(𝐫, t; from, to)` and summed with `+`.
+A subtype defines [`native_csys`](@ref)`(m)` and `evalmodel(m, x₁, x₂, x₃, t)`, the field in that coordinate system's
+components at a position in it; optionally [`freeze`](@ref)`(m, t)`.
+"""
+abstract type MagneticFieldModel end
 
 function evalmodel end
 
@@ -62,7 +64,7 @@ reference_radius(a::At) = reference_radius(a.model)
     model_csys = native_csys(m)
     from_csys = _pos_csys(𝐫, _csys(from, model_csys))
     to_csys = _csys(to, from_csys)
-    return evaluate_model(m, 𝐫, t, from_csys, model_csys, to_csys; kw...)
+    return evaluate_model(m, 𝐫, t, from_csys, to_csys; kw...)
 end
 
 @inline (m::MagneticFieldModel)(x, y, z, t = nothing; kw...) = _evaluate(m, x, y, z, t; kw...)
@@ -95,8 +97,18 @@ function evaluate_model(model, pos, t, from, to; scale = nothing, kw...)
     return transform_field(csys..., to..., B, model_pos, t)
 end
 
-# Legacy signature with an unused `model_csys`
-evaluate_model(model, pos, t, from, ::Any, to; kw...) = evaluate_model(model, pos, t, from, to; kw...)
-
 eval_csys(model, from) = native_csys(model)
 evalmodel(m, ::AbstractRepresentation, 𝐫, t; kw...) = evalmodel(m, _components(𝐫)..., t; kw...)
+
+"Sum of field models, each evaluated in its own coordinate system; untagged input defaults to that of the first term."
+Base.:+(a::MagneticFieldModel, b::MagneticFieldModel) = FieldSum((_terms(a)..., _terms(b)...))
+
+struct FieldSum{T} <: MagneticFieldModel
+    models::T
+end
+_terms(m::FieldSum) = m.models
+_terms(m) = (m,)
+native_csys(m::FieldSum) = native_csys(first(m.models))
+freeze(m::FieldSum, t) = FieldSum(map(x -> at(x, t, native_csys(m)[1]), m.models))
+evaluate_model(m::FieldSum, pos, t, from, to; kw...) = mapreduce(x -> evaluate_model(x, pos, t, from, to; kw...), +, m.models)
+Base.show(io::IO, m::FieldSum) = join(io, m.models, " + ")
