@@ -41,7 +41,7 @@ end
 
 (a::At)(𝐫; kw...) = _evaluate(a, 𝐫, a.t; kw...)
 (a::At)(x, y, z; kw...) = _evaluate(a, x, y, z, a.t; kw...)
-(a::At)(A::AbstractMatrix; dim = nothing, kw...) = mapsamples(x -> a(SVector{3}(x); kw...), A; dim = _sampledim(A, dim))
+(a::At)(xs::_Batch; dim = nothing, kw...) = _map_samples(_ -> v -> a(v; kw...), xs, nothing; dim)
 native_csys(a::At) = a.csys
 eval_csys(a::At, from) = (a.csys[1], Cartesian3())
 # without rotation the model may read any representation of its frame
@@ -71,9 +71,17 @@ end
 _components(c::AbstractPoint) = Tuple(c)
 _components(𝐫) = 𝐫
 
+_frame_hint(U, ::Nothing) = (c = _eltype_csys(eltype(U)); isnothing(c) ? nothing : c[1])
+_frame_hint(_, from) = from
+
 @inline (m::MagneticFieldModel)(A::AbstractMatrix; dim = nothing, kw...) = m(A, times(A, dim); dim, kw...)
-@inline (m::MagneticFieldModel)(A::AbstractMatrix, ts; dim = nothing, kw...) = mapsamples(_evaluator(m, kw), A, ts; dim = _sampledim(A, dim))
-_evaluator(m, kw) = (x, t) -> m(SVector{3}(x), t; kw...)
+# one time: bind it once with `at`, which hoists time-only work; per-sample times evaluate directly, as `at` costs more than one evaluation
+@inline function (m::MagneticFieldModel)(xs::_Batch, ts = nothing; dim = nothing, from = nothing, kw...)
+    return _map_samples(xs, ts; dim, pointwise = (v, t) -> m(v, t; from, kw...)) do t
+        a = at(m, t, _frame_hint(unwrap(xs), from))
+        v -> a(v; from, kw...)
+    end
+end
 
 _scale_pos(::Spherical, pos, s) = (c = _components(pos); SA[c[1] * s, c[2], c[3]])
 _scale_pos(::Cartesian3, pos, s) = SA[pos[1] * s, pos[2] * s, pos[3] * s]

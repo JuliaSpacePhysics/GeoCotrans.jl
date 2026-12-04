@@ -10,6 +10,8 @@ end
 _sample(v::_Tagged) = v
 _sample(v) = SVector{3}(v)
 
+const _Batch = Union{AbstractVector{<:AbstractVector}, AbstractVector{<:AbstractPoint}, AbstractMatrix}
+
 # plain arrays stack samples along their last dimension; keyed containers (e.g. DimArray) declare their time dimension
 _sampledim(A, dim) = dimnum(A, dim)
 _sampledim(A, ::Nothing) = something(tdimnum(A), ndims(A))
