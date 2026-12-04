@@ -10,7 +10,8 @@ end
 _sample(v::_Tagged) = v
 _sample(v) = SVector{3}(v)
 
-const _Batch = Union{AbstractVector{<:AbstractVector}, AbstractVector{<:AbstractPoint}, AbstractMatrix}
+const _SampleVector = AbstractVector{<:Union{AbstractVector, AbstractPoint}}
+const _Batch = Union{_SampleVector, AbstractMatrix}
 
 # plain arrays stack samples along their last dimension; keyed containers (e.g. DimArray) declare their time dimension
 _sampledim(A, dim) = dimnum(A, dim)
@@ -18,3 +19,8 @@ _sampledim(A, ::Nothing) = something(tdimnum(A), ndims(A))
 
 # A wide vector element type can hide frame tags. Matrix samples are always component slices.
 _may_have_tags(U::AbstractVector) = typeintersect(eltype(U), _Tagged) !== Union{}
+_may_have_tags(::AbstractMatrix) = false
+function _samples_csys(U, from, default)
+    csys = _csys(from, default)
+    return _may_have_tags(U) ? _eltype_csys(eltype(U)) : csys
+end
