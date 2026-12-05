@@ -19,14 +19,14 @@ function _from(m, from, r)
 end
 
 function _evaluate(m, r::Length, θ, φ, t; from = nothing, kw...)
-    return _evaluate(m, _radii(r, reference_radius(m)), θ, φ, t; from = _from(m, from, Spherical()), kw...)
+    return _evaluate(m, _radii(r, reference_radius(m)), θ, φ, t; from = _from(m, from, Spherical), kw...)
 end
 
 _evaluate(m, s::SphericalPoint{<:Any, <:Length}, t; kw...) =
     _evaluate(m, SphericalPoint(s.frame, _radii(s.r, reference_radius(m)), s.θ, s.φ), t; kw...)
 
 function _evaluate(m, 𝐫::AbstractVector{<:Length}, t; from = nothing, kw...)
-    return _evaluate(m, _radii(𝐫, reference_radius(m)), t; from = _from(m, from, Cartesian3()), kw...)
+    return _evaluate(m, _radii(𝐫, reference_radius(m)), t; from = _from(m, from, Cartesian3), kw...)
 end
 
 _evaluate(m, x::Length, y::Length, z::Length, t; kw...) = _evaluate(m, SA[x, y, z], t; kw...)

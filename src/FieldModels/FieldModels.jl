@@ -45,7 +45,7 @@ end
 (a::At)(x, y, z; kw...) = _evaluate(a, x, y, z, a.t; kw...)
 (a::At)(xs::_Batch; dim = nothing, kw...) = mapsamples(v -> a(_sample(v); kw...), xs; dim)
 native_csys(a::At) = a.csys
-eval_csys(a::At, from) = (a.csys[1], Cartesian3())
+eval_csys(a::At, from) = (a.csys[1], Cartesian3)
 # without rotation the model may read any representation of its frame
 eval_csys(a::At{<:Any, <:Any, <:UniformScaling}, from) = eval_csys(a.model, from)
 function evalmodel(a::At, r::AbstractRepresentation, 𝐫, ::Any; kw...)
@@ -85,8 +85,8 @@ _frame_hint(_, from) = from
     end
 end
 
-_scale_pos(::Spherical, pos, s) = (c = _components(pos); SA[c[1] * s, c[2], c[3]])
-_scale_pos(::Cartesian3, pos, s) = SA[pos[1] * s, pos[2] * s, pos[3] * s]
+_scale_pos(::Representation{:Spherical}, pos, s) = (c = _components(pos); SA[c[1] * s, c[2], c[3]])
+_scale_pos(::Representation{:Cartesian3}, pos, s) = SA[pos[1] * s, pos[2] * s, pos[3] * s]
 
 # Evaluate a model with automatic coordinate transformation
 function evaluate_model(model, pos, t, from, to; scale = nothing, kw...)
@@ -96,7 +96,7 @@ function evaluate_model(model, pos, t, from, to; scale = nothing, kw...)
     B = evalmodel(model, csys[2], model_pos, t; kw...)
     csys == to && return B
     B̂ = transform_to(csys[1], to[1], transpose(_basis(csys[2], model_pos)) * SVector{3}(B), t)
-    to[2] isa Cartesian3 && return B̂
+    to[2] === Cartesian3 && return B̂
     return _basis(to[2], transform_position(from..., to..., pos_scaled, t)) * SVector{3}(B̂)
 end
 

@@ -1,0 +1,1 @@
+- Representations are values `Representation{S}()` (`Spherical === Representation{:Spherical}()`): `Spherical()` → `Spherical` (same for `Cartesian3`, `Geodetic`); `::Spherical` → `::Representation{:Spherical}`.

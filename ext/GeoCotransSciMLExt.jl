@@ -9,9 +9,9 @@ import GeoCotrans: trace, find_magequator
 # Integrate in Cartesian `from` with the model at `t`
 function frozen_field(model, pos, t, from)
     SV3 = SVector{3,Float64}
-    native = (native_csys(model)[1], Cartesian3())  # untagged positions: Cartesian in the model's frame
+    native = (native_csys(model)[1], Cartesian3)  # untagged positions: Cartesian in the model's frame
     from = _pos_csys(pos, _csys(from, native))
-    csys = (from[1], Cartesian3())
+    csys = (from[1], Cartesian3)
     m = at(model, t, from[1])
     u0 = SV3(transform(from => csys, pos, t))
     B = r -> SV3(m(r; from=csys, to=csys))

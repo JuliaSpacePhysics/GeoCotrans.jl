@@ -17,13 +17,14 @@ end
 
     @test framename(GEO) === :GEO
     @test framename(GSW([-400.0, 0.0, 0.0])) === :GSW
-    @test representation(GEO) == Cartesian3()
+    @test representation(GEO) == Cartesian3
+    @test repr((GEO, Spherical)) == "(GEO, Spherical)"
 
     # points carry frame and representation but are not vectors
     g = GeodeticPoint(; lon = 60, lat = 0, alt = 5)
     (; lat, lon, alt) = g
     @test (lat, lon, alt) == (0, 60, 5)
-    @test (frame(g), representation(g)) == (GEO, Geodetic())
+    @test (frame(g), representation(g)) == (GEO, Geodetic)
     @test !(g isa AbstractVector)
     @test_throws UndefKeywordError GeodeticPoint(; alt = 5)
     @test g == GeodeticPoint(0.0, 60.0, 5.0) && hash(g) == hash(GeodeticPoint(0.0, 60.0, 5.0))
@@ -85,7 +86,7 @@ end
     @test gse2gsm(daT, t; dim = Ti) ≈ permutedims(gse2gsm(da, t; dim = Ti))
 
     @testset "model evaluation for DimArray" begin
-        @test_nowarn IGRF()(gsm_da; from = (GSM, Cartesian3()), scale = 1 / 6371.2)
+        @test_nowarn IGRF()(gsm_da; from = (GSM, Cartesian3), scale = 1 / 6371.2)
     end
 end
 
@@ -207,7 +208,7 @@ end
     using GeoCotrans: at, SA, MagneticFieldModel
 
     struct GSMLinear <: MagneticFieldModel end
-    GeoCotrans.native_csys(::GSMLinear) = (GSM, Cartesian3())
+    GeoCotrans.native_csys(::GSMLinear) = (GSM, Cartesian3)
     GeoCotrans.evalmodel(::GSMLinear, x, y, z, t) = SA[x, 2y, 3z]
 
     t = DateTime(2001, 1, 1, 2, 3, 4)
@@ -215,8 +216,8 @@ end
     s = m + l + m
     terms(r, t; kw...) = 2 * m(r, t; kw...) + l(r, t; kw...)
     r = [1.2, 0.3, -0.5]
-    @test s(r, t) ≈ terms(r, t; from = (GEO, Spherical()))  # untagged: the first term's csys
-    @test s(GSM(r...), t; to = (GEO, Spherical())) ≈ terms(GSM(r...), t; to = (GEO, Spherical()))
+    @test s(r, t) ≈ terms(r, t; from = (GEO, Spherical))  # untagged: the first term's csys
+    @test s(GSM(r...), t; to = (GEO, Spherical)) ≈ terms(GSM(r...), t; to = (GEO, Spherical))
     @test at(s, t, GSM)(r; from = GSM, to = GEO) ≈ terms(r, t; from = GSM, to = GEO)
     A = [r [3.0, 0.0, 1.0]]
     @test s(A, [t, t]; dim = 2, from = GSM) ≈ reduce(hcat, [terms(p, t; from = GSM) for p in eachcol(A)])
@@ -246,9 +247,9 @@ end
     x = [1.0, 2.0, 3.0]
     @test frame(:GSE) === frame("gse") === frame("Gse") === GSE
     @test frame("foo") === nothing
-    @test_throws ArgumentError transform(Geodetic => GSM, x, t)  # a type is not a spec
+    @test_throws ArgumentError transform(typeof(Geodetic) => GSM, x, t)  # a type is not a spec
     @test_throws ArgumentError transform("gse" => SM, [x x], [t, t]; dim = 2)
-    @test_throws ArgumentError transform((:GSM, Spherical()) => GEO, x, t)
+    @test_throws ArgumentError transform((:GSM, Spherical) => GEO, x, t)
 end
 
 @testitem "transform interface" begin
@@ -283,16 +284,16 @@ end
     @test transform(GEO => GSM, g, t) ≈ geo2gsm(GeoCotrans.gdz2car(g), t)
     s_gei = SphericalPoint(GEI, 2.0, 0.5, 1.0)
     @test transform(GEI => GSM, s_gei, t) ≈ R * sph2car(2.0, 0.5, 1.0)
-    @test transform((GSM, Spherical()), gei, t) ≈ SphericalPoint(GSM, car2sph(R * gei))
+    @test transform((GSM, Spherical), gei, t) ≈ SphericalPoint(GSM, car2sph(R * gei))
     @test GEI(s_gei) ≈ sph2car(2.0, 0.5, 1.0)
     g_gsm = geo2gsm(GeoCotrans.gdz2car(g), t)
-    g_back = transform(Geodetic(), GSM(g_gsm), t)
+    g_back = transform(Geodetic, GSM(g_gsm), t)
     @test g_back ≈ g
     # raw components take the spec's representation
-    @test transform(Geodetic() => GSM, g_raw, t) ≈ g_gsm
-    @test transform(GEI => (GSM, Spherical()), x, t) ≈ car2sph(R * x)
-    @test transform(Geodetic() => GSM, [g_raw g_raw], t; dim = 2) ≈ [g_gsm g_gsm]
-    @test transform(GSM => Geodetic(), [g_gsm g_gsm], [t, t]; dim = 2) ≈ [g_raw g_raw]
+    @test transform(Geodetic => GSM, g_raw, t) ≈ g_gsm
+    @test transform(GEI => (GSM, Spherical), x, t) ≈ car2sph(R * x)
+    @test transform(Geodetic => GSM, [g_raw g_raw], t; dim = 2) ≈ [g_gsm g_gsm]
+    @test transform(GSM => Geodetic, [g_gsm g_gsm], [t, t]; dim = 2) ≈ [g_raw g_raw]
 
     tagged = only(transform(GSM, [g], t))
     @test tagged isa FrameVector{Frame{:GSM}} && tagged ≈ GSM(g_gsm)

@@ -5,9 +5,15 @@ abstract type AbstractPoint end
 "Named singleton reference frame (e.g. `GEO = Frame{:GEO}()`, `GSM = Frame{:GSM}()`)."
 struct Frame{S} <: AbstractReferenceFrame end
 
-struct Cartesian3 <: AbstractRepresentation end
-struct Spherical <: AbstractRepresentation end
-struct Geodetic <: AbstractRepresentation end
+"Named singleton coordinate representation (e.g. `Spherical = Representation{:Spherical}()`)."
+struct Representation{S} <: AbstractRepresentation end
+
+const Cartesian3 = Representation{:Cartesian3}()
+const Spherical = Representation{:Spherical}()
+const Geodetic = Representation{:Geodetic}()
+
+Base.show(io::IO, ::Frame{S}) where {S} = print(io, S)
+Base.show(io::IO, ::Representation{S}) where {S} = print(io, S)
 
 """
     FrameVector(frame, x, y, z)
@@ -90,8 +96,8 @@ Base.isapprox(a::AbstractPoint, b::AbstractPoint; kw...) =
 
 const _Tagged = Union{FrameVector, AbstractPoint}
 
-_eltype_csys(::Type{<:FrameVector{F}}) where {F} = Base.issingletontype(F) ? (F(), Cartesian3()) : nothing
-_eltype_csys(::Type{<:SphericalPoint{F}}) where {F} = Base.issingletontype(F) ? (F(), Spherical()) : nothing
+_eltype_csys(::Type{<:FrameVector{F}}) where {F} = Base.issingletontype(F) ? (F(), Cartesian3) : nothing
+_eltype_csys(::Type{<:SphericalPoint{F}}) where {F} = Base.issingletontype(F) ? (F(), Spherical) : nothing
 _eltype_csys(::Type) = nothing
 
 _cartesian(x) = x
@@ -154,28 +160,28 @@ framename(f::AbstractReferenceFrame) = nameof(typeof(f))
 framename(x) = framename(_checked_frame(x))
 _checked_frame(x) = @something frame(x) throw(ArgumentError("unknown reference frame $(repr(x))"))
 # geodetic coordinates are defined on the Earth's ellipsoid, so only in GEO
-_check_csys(f, ::Geodetic) = f === GEO || throw(ArgumentError("geodetic coordinates are only defined in GEO, not $(repr(f))"))
+_check_csys(f, ::Representation{:Geodetic}) = f === GEO || throw(ArgumentError("geodetic coordinates are only defined in GEO, not $(repr(f))"))
 _check_csys(f, r) = nothing
 # `(frame, representation)` of spec `x` (a frame, a representation, or
 # a `(frame, representation)` tuple), filling what `x` leaves out from `default`
-function _csys(x, (f0, r0) = (nothing, Cartesian3()))
+function _csys(x, (f0, r0) = (nothing, Cartesian3))
     f, r = frame(x), representation(x)
     isnothing(f) && isnothing(r) && _checked_frame(x)
     r = something(r, r0)
-    f = @something f (r isa Geodetic ? GEO : f0) _checked_frame(x)
+    f = @something f (r === Geodetic ? GEO : f0) _checked_frame(x)
     _check_csys(f, r)
     return f, r
 end
 # names give a runtime-typed frame; converting at the caller keeps everything downstream specialized
 _csys(x::Union{Symbol, AbstractString}, _ = nothing) = throw(ArgumentError("frame names are not coordinate specs; use `GeoCotrans.frame($(repr(x)))`"))
-_csys(::Nothing, (f0, r0) = (nothing, Cartesian3())) = (_checked_frame(f0), r0)
+_csys(::Nothing, (f0, r0) = (nothing, Cartesian3)) = (_checked_frame(f0), r0)
 # untagged positions carry no coordinate system
 _pos_csys(x::_Tagged, _) = (frame(x), representation(x))
 _pos_csys(_, default) = default
 # get the coordinate representation
 representation(::Any) = nothing
-representation(::AbstractReferenceFrame) = Cartesian3()
+representation(::AbstractReferenceFrame) = Cartesian3
 representation(r::AbstractRepresentation) = r
-representation(::FrameVector) = Cartesian3()
-representation(::SphericalPoint) = Spherical()
+representation(::FrameVector) = Cartesian3
+representation(::SphericalPoint) = Spherical
 representation(csys::Tuple{AbstractReferenceFrame, AbstractRepresentation}) = csys[2]

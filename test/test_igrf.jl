@@ -41,16 +41,16 @@ end
     x = r * R🜨 * u"km"
     m = IGRF()
     @test m(uconvert(u"m", x), θ, φ, t) ≈ m(r, θ, φ, t)
-    @test m(x, θ, φ, t; from = GSM) ≈ m(r, θ, φ, t; from = (GSM, Spherical()))
-    @test_throws ArgumentError m(x, θ, φ, t; from = Cartesian3())
+    @test m(x, θ, φ, t; from = GSM) ≈ m(r, θ, φ, t; from = (GSM, Spherical))
+    @test_throws ArgumentError m(x, θ, φ, t; from = Cartesian3)
     @test m(x, 0u"km", 2x, t; from = GSM) ≈ m(r, 0.0, 2r, t; from = GSM)
-    @test m(SphericalPoint(GSM, x, θ, φ), t) ≈ m(r, θ, φ, t; from = (GSM, Spherical()))
+    @test m(SphericalPoint(GSM, x, θ, φ), t) ≈ m(r, θ, φ, t; from = (GSM, Spherical))
     gsw = GSW([-400.0, -40.0, 0.0])
     @test m(gsw(x, 0u"km", 2x), t) ≈ m(gsw(r, 0.0, 2r), t)
     a = GeoCotrans.at(m, t)
     @test a(uconvert(u"m", x), θ, φ) ≈ m(r, θ, φ, t)
     @test a([x, 0u"km", 2x]) ≈ m([x, 0u"km", 2x], t)
-    @test_throws ArgumentError a(x, θ, φ; from = Cartesian3())
+    @test_throws ArgumentError a(x, θ, φ; from = Cartesian3)
 end
 
 @testitem "evalsph is -∇V" begin
@@ -109,8 +109,8 @@ end
     @info @b $model($r, $θ, $φ, $t)
 
     # Cartesian output
-    @test model(r, θ, φ, t; to = Cartesian3()) ≈ sph2car(B, [r, θ, φ])
-    @test (@b $model($r, $θ, $φ, $t; to = Cartesian3())).allocs == 0
+    @test model(r, θ, φ, t; to = Cartesian3) ≈ sph2car(B, [r, θ, φ])
+    @test (@b $model($r, $θ, $φ, $t; to = Cartesian3)).allocs == 0
 
     @testset "GeodeticPoint and Array input" begin
         𝐫 = GeodeticPoint(60.39299, 5.32415)
@@ -131,11 +131,11 @@ end
         end
         gdz_col = collect(Tuple(𝐫))
         gdz_array = [gdz_col;; gdz_col]
-        @test model(gdz_array, [t, t]; dim = 2, from = Geodetic()) ≈ [B_true B_true]
-        @test model(gdz_array, t; dim = 2, from = Geodetic()) ≈ [B_true B_true]
-        # `Geodetic()` implies GEO, whatever the input frame
-        @test model(transform(GSM, GEO(𝐫), t), t; to = Geodetic()) ≈ B_true
-        @test_throws ArgumentError model(𝐫, t; to = (GSM, Geodetic()))
+        @test model(gdz_array, [t, t]; dim = 2, from = Geodetic) ≈ [B_true B_true]
+        @test model(gdz_array, t; dim = 2, from = Geodetic) ≈ [B_true B_true]
+        # `Geodetic` implies GEO, whatever the input frame
+        @test model(transform(GSM, GEO(𝐫), t), t; to = Geodetic) ≈ B_true
+        @test_throws ArgumentError model(𝐫, t; to = (GSM, Geodetic))
     end
 
     @testset "(GSM, Cartesian3) input" begin
@@ -147,7 +147,7 @@ end
 
         # Test (GSM, Spherical) input
         rθφ = car2sph(r)
-        in_csys = (GSM, Spherical())
+        in_csys = (GSM, Spherical)
         @test model(rθφ, t; from = in_csys) ≈ car2sph(B_true, r)
         @test model(SphericalPoint(GSM, rθφ), t) ≈ car2sph(B_true, r)
         @test model(SphericalPoint(GEO, 1.5, 0.5, 1.0), t) ≈ model(1.5, 0.5, 1.0, t)
@@ -157,7 +157,7 @@ end
         t = DateTime(2020)
         for 𝐫 in (GEO(0.0, 0.0, 1.5), GEO(0.0, 0.0, -1.5))
             rθφ = car2sph(𝐫)
-            @test model(𝐫, t) ≈ sph2car(model(rθφ, t; from = (GEO, Spherical())), rθφ)
+            @test model(𝐫, t) ≈ sph2car(model(rθφ, t; from = (GEO, Spherical)), rθφ)
         end
     end
 end

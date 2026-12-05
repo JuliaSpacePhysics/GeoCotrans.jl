@@ -6,7 +6,7 @@
 
     @testset "Tracing in both directions" begin
         pos = [3.0, 0.0, 0.5]
-        from = (GEO, Cartesian3())
+        from = (GEO, Cartesian3)
 
         # Trace parallel to B
         sol_fwd = trace(pos, t, Tsit5(); dir = 1, from)
@@ -48,7 +48,7 @@
         g = GeodeticPoint(60.0, 5.0, 10000.0)
         sol = trace(GEO(GeoCotrans.gdz2car(g)), t, Tsit5())
         @test trace(g, t, Tsit5()).u[end] ≈ sol.u[end]
-        @test trace(collect(Tuple(g)), t, Tsit5(); from = Geodetic()).u[end] ≈ sol.u[end]
+        @test trace(collect(Tuple(g)), t, Tsit5(); from = Geodetic).u[end] ≈ sol.u[end]
         @test_throws ArgumentError trace(GEO(3.0, 0.0, 0.0), t, Tsit5(); dir = 2)
     end
 end
@@ -70,7 +70,7 @@ end
 
     # model native to GSM: positions and field pass through the GSM transform
     struct GSMModel <: GeoCotrans.MagneticFieldModel end
-    GeoCotrans.native_csys(::GSMModel) = (GSM, Cartesian3())
+    GeoCotrans.native_csys(::GSMModel) = (GSM, Cartesian3)
     GeoCotrans.evalmodel(::GSMModel, x, y, z, t) = IGRF()([x, y, z], t; from = GSM) + [0, 0, -20]
     model = GSMModel()
     tt = DateTime(2001, 1, 1, 2, 3, 4)

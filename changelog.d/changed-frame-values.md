@@ -1,2 +1,2 @@
-- Frames are values `Frame{S}()`, not types (`GEO === Frame{:GEO}()`): `GEO()` → `GEO`; `::GEO` → `::Frame{:GEO}`. Types are no longer coordinate specs, including representation types: `Geodetic` → `Geodetic()`.
+- Frames are values `Frame{S}()`, not types (`GEO === Frame{:GEO}()`): `GEO()` → `GEO`; `::GEO` → `::Frame{:GEO}`. Types are no longer coordinate specs.
 - `frametype(x)` → `framename(x)` for the name, `frame(x)` for the value.

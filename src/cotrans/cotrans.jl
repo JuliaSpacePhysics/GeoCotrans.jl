@@ -17,7 +17,7 @@ rotation(::F, ::F, ::Any) where {F <: Frame} = one(SMatrix{3, 3, Float64})
 
 Transform `x` from reference frame `from` to `to` at time(s) `t`, e.g. `transform(GEO => GSM, x, t)`.
 `from` can be omitted for tagged coordinates (`GEO(...)`, `GeodeticPoint(...)`, `SphericalPoint(...)`) and vectors of them; a given `from` must match their frame.
-`from`/`to` may carry a representation, e.g. `Geodetic() => GSM` or `GSM => (GSE, Spherical())`; otherwise components are Cartesian.
+`from`/`to` may carry a representation, e.g. `Geodetic => GSM` or `GSM => (GSE, Spherical)`; otherwise components are Cartesian.
 
 For batched inputs and time arguments, see the [`GeoCotrans`](@ref) conventions.
 """
@@ -87,9 +87,9 @@ end
     end
 end
 
-_tagged(f, ::Cartesian3, x) = FrameVector(f, x)
-_tagged(f, ::Spherical, x) = SphericalPoint(f, x)
-_tagged(::Frame{:GEO}, ::Geodetic, x) = GeodeticPoint(x[1], x[2], x[3])
+_tagged(f, ::Representation{:Cartesian3}, x) = FrameVector(f, x)
+_tagged(f, ::Representation{:Spherical}, x) = SphericalPoint(f, x)
+_tagged(::Frame{:GEO}, ::Representation{:Geodetic}, x) = GeodeticPoint(x[1], x[2], x[3])
 
 # per-sample map of components from `(f0, r0)` to `(f1, r1)` at time `t`
 @inline _converter(p::Pair, t) = _converter(_csys(p.first), _csys(p.second), t)
@@ -114,7 +114,7 @@ end
     c0, c1 = _csys(p.first), _csys(p.second)
     bt = Base.broadcastable(t)
     # Cartesian at one time: rotate all samples in one product
-    if isempty(axes(bt)) && c0[2] isa Cartesian3 && c1[2] isa Cartesian3
+    if isempty(axes(bt)) && c0[2] === Cartesian3 && c1[2] === Cartesian3
         d = resolve_dim(A, dim)
         d in (1, 2) || throw(ArgumentError("matrix sample dimension must be 1 or 2, got $d"))
         R, U = rotation(c0[1], c1[1], bt[]), unwrap(A)
