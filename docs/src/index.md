@@ -19,7 +19,7 @@ Pkg.add("GeoCotrans")
 ### Public
 
 ```@autodocs
-Modules = [GeoCotrans, GeoCotrans.FieldLineTracing]
+Modules = [GeoCotrans]
 Private = false
 ```
 

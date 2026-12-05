@@ -1,8 +1,3 @@
-"""Trace magnetic field lines using ODE solvers"""
-module FieldLineTracing
-
-export trace, find_magequator
-
 """
     trace(pos, t, solver; kwargs...) :: ODESolution
 
@@ -46,4 +41,3 @@ eq.pos, eq.Bmin
 ```
 """
 function find_magequator end
-end

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.0] - Unreleased
+
+### Removed
+
+- **Breaking**: the `GeoCotrans.FieldLineTracing` submodule; `trace` and `find_magequator` live in `GeoCotrans`.
+
 ## [0.3.9] - 2026-11-06
 
 ### Changed

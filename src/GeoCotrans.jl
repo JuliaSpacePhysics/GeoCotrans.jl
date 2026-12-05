@@ -1,5 +1,5 @@
 """
-Transformations between geocentric reference frames, IGRF-14 geomagnetic field, and [field line tracing](@ref FieldLineTracing).
+Transformations between geocentric reference frames, IGRF-14 geomagnetic field, and [field line tracing](@ref trace).
 
 ## Conventions
 
@@ -74,8 +74,7 @@ include("cotrans/cotrans.jl")
 include("FieldModels/transform.jl")
 
 include("mlt.jl")
-include("trace.jl");
-using .FieldLineTracing
+include("trace.jl")
 include("workload.jl")
 
 end

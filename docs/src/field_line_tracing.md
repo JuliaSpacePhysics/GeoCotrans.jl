@@ -1,8 +1,6 @@
 # Field Line Tracing
 
-```@docs; canonical=false
-GeoCotrans.FieldLineTracing
-```
+Trace magnetic field lines using SciML ODE solvers (`OrdinaryDiffEqTsit5`, etc.).
 
 ## Basic Usage
 
