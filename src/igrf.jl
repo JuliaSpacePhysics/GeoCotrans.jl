@@ -17,7 +17,7 @@ Magnetic field [nT] at position(s) `𝐫` and time(s) `t`.
 
 # Keyword Arguments
 - `from`: input coordinate system, a frame (`GSM`) or a `(frame, representation)` tuple.
-  Inferred from `𝐫` for `CoordinateVector`; defaults to `(GEO, Spherical())`.
+  Inferred from `𝐫` for tagged coordinates (`FrameVector`, `SphericalPoint`, `GeodeticPoint`); defaults to `(GEO, Spherical())`.
 - `to`: output coordinate system, defaults to `from`. Geodetic input yields `(Be, Bn, Bu)` in East-North-Up.
 
 # Examples
@@ -25,7 +25,7 @@ Magnetic field [nT] at position(s) `𝐫` and time(s) `t`.
 m = IGRF()
 t = DateTime(2021, 3, 28)
 m(1.0, deg2rad(45), deg2rad(45), t)          # (Br, Bθ, Bφ) in spherical GEO
-m(GDZ(60.39, 5.32, 0), t)                     # (Be, Bn, Bu), same as m([60.39, 5.32, 0], t; from = Geodetic())
+m(GeodeticPoint(60.39, 5.32, 0), t)                     # (Be, Bn, Bu), same as m([60.39, 5.32, 0], t; from = Geodetic())
 m(GSM(3.0, 0.0, 1.0), t)                      # Cartesian GSM in, Cartesian GSM out
 m(rand(3, 6), Date.(2015:2020); from = GSM)   # 3×6 matrix, one time per column
 ```

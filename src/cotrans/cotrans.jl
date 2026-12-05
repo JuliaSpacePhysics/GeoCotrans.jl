@@ -13,11 +13,11 @@ rotation(::F, ::F, ::Any) where {F <: Frame} = one(SMatrix{3, 3, Float64})
 """
     transform(from => to, x, t; dim)
     transform(from => to, A; dim)
-    transform(to, x::CoordinateVector, t)
+    transform(to, x::Union{FrameVector, AbstractPoint}, t)
 
 Transform `x` from reference frame `from` to `to` at time(s) `t`, e.g. `transform(GEO => GSM, x, t)`.
-`from` can be omitted for `x::CoordinateVector` (e.g. `GEO(x, y, z)`).
-`from`/`to` may carry a representation, e.g. `GDZ() => GSM` or `GSM => (GSE, Spherical())`; otherwise components are Cartesian.
+`from` can be omitted for tagged coordinates (`GEO(...)`, `GeodeticPoint(...)`, `SphericalPoint(...)`).
+`from`/`to` may carry a representation, e.g. `Geodetic() => GSM` or `GSM => (GSE, Spherical())`; otherwise components are Cartesian.
 
 `x` may be a 3-vector or a batched matrix (see [`GeoCotrans`](@ref) conventions).
 """
@@ -64,15 +64,18 @@ for A in FRAME_NAMES, B in FRAME_NAMES
     @eval rotation(::Frame{$(QuoteNode(A))}, ::Frame{$(QuoteNode(B))}, t) = $R
 end
 
-@inline transform(To, x::CoordinateVector{F}, t) where {F} = transform(F() => To, x, t)
+@inline transform(To, x::_Tagged, t) = transform(frame(x) => To, x, t)
 
-@inline function transform(p::Pair, x::CoordinateVector{F, R}, t) where {F, R}
-    @assert _csys(p.first)[1] isa F
+@inline function transform(p::Pair, x::_Tagged, t)
+    f0, r0 = frame(x), representation(x)
+    _check_frame_match(_csys(p.first)[1], f0)
     f1, r1 = _csys(p.second)
-    return _tagged(f1, r1, _converter((F(), R()), (f1, r1), t)(x))
+    return _tagged(f1, r1, _converter((f0, r0), (f1, r1), t)(x))
 end
 
-_tagged(f, r, x) = Base.issingletontype(typeof(f)) ? CoordinateVector{typeof(f), typeof(r)}(x...) : SVector{3}(x)
+_tagged(f, ::Cartesian3, x) = FrameVector(f, x)
+_tagged(f, ::Spherical, x) = SphericalPoint(f, x)
+_tagged(::Frame{:GEO}, ::Geodetic, x) = GeodeticPoint(x[1], x[2], x[3])
 
 # per-sample map of components from `(f0, r0)` to `(f1, r1)` at time `t`
 @inline _converter(p::Pair, t) = _converter(_csys(p.first), _csys(p.second), t)

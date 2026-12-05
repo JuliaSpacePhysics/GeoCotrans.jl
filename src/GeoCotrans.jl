@@ -3,7 +3,7 @@ Transformations between geocentric reference frames, IGRF-14 geomagnetic field, 
 
 ## Conventions
 
-- Positions: Cartesian `(x, y, z)` in Earth radii (`R🜨 = 6371.2 km`); spherical `(r [Re], θ colatitude [rad], φ east longitude [rad])`; [`GDZ`](@ref) `(lat [deg], lon [deg], alt [km])`.
+- Positions: Cartesian `(x, y, z)` in Earth radii (`R🜨 = 6371.2 km`); spherical `(r [Re], θ colatitude [rad], φ east longitude [rad])`; [`GeodeticPoint`](@ref) `(lat [deg], lon [deg], alt [km])`.
 - Field models take positions in units of their reference radius (Re for IGRF). With Unitful loaded, positions may also be lengths (`r`, or Cartesian `x, y, z`).
 - Batched input: a vector of 3-vectors, or a matrix of 3-vectors stacked along `dim` (default: the container's time dimension, else 2, i.e. `3×N`) with one `t` for all samples or a length-`N` vector of times; a time-keyed matrix (e.g. `DimArray`) may omit `t`.
 
@@ -20,12 +20,11 @@ Transformations between geocentric reference frames, IGRF-14 geomagnetic field, 
 
 `GeoCotrans.frame(name)` converts a name (e.g. `"gse"` from CDF `COORDINATE_SYSTEM` metadata, case-insensitive) to its frame.
 
-`GEO(x, y, z)` etc. build a [`CoordinateVector`](@ref) tagged with its frame. Representations `Cartesian3`, `Spherical`, `Geodetic` follow the conventions above; [`getcsys`](@ref) gives `(frame, representation)`.
-[`GDZ`](@ref) `(lat, lon, alt)` is the geodetic representation of `GEO`. [`gdz2sph`](@ref) converts it to spherical.
+`GEO(x, y, z)`, `GSW(v)(x, y, z)`, etc. build a Cartesian [`FrameVector`](@ref) tagged with its frame; [`SphericalPoint`](@ref)`(frame, r, θ, φ)` is a spherical point; [`GeodeticPoint`](@ref)`(lat, lon, alt)` is a geodetic point in `GEO`. Representations `Cartesian3`, `Spherical`, `Geodetic` follow the conventions above; `GeoCotrans.frame(x)` and `GeoCotrans.representation(x)` give those of a coordinate.
 
 ## Coordinate transformations
 
-- [`transform`](@ref)`(from => to, x, t)`: generic frame transform.
+- [`transform`](@ref)`(from => to, x, t)`: generic frame/position transform.
 - [`rotation`](@ref)`(from => to, t)`: the underlying 3×3 rotation matrix.
 - `a2b(x, t)` shortcuts for every pair of frames, e.g. [`gse2gei`](@ref), [`geo2gsm`](@ref).
 - Representation: [`car2sph`](@ref), [`sph2car`](@ref) (radians); [`car2sphd`](@ref), [`sphd2car`](@ref) (degrees).
@@ -53,12 +52,13 @@ using Dates: AbstractTime
 using LinearAlgebra
 using StaticArrays
 using TimeseriesUtilities: dimnum, mapsamples, rebuild, tdimnum, times, unwrap
-export Spherical, Cartesian3, Geodetic, GDZ, gdz2sph
-export CoordinateVector, getcsys
+export Spherical, Cartesian3, Geodetic
+export FrameVector, SphericalPoint, GeodeticPoint
 export get_mlt
 export trace, find_magequator
 VERSION >= v"1.11" && eval(Meta.parse("""
-    public Frame, AbstractReferenceFrame, frame, framename, representation, at, freeze, native_csys,
+    public Frame, AbstractReferenceFrame, AbstractPoint,
+        frame, framename, representation, gdz2sph, gdz2car, car2gdz, at, freeze, native_csys,
         SphericalHarmonicModel, GaussCoefficients, TimeVaryingGaussCoefficients,
         evalmodel, reference_radius, dipole_tilt
 """))
@@ -66,6 +66,7 @@ VERSION >= v"1.11" && eval(Meta.parse("""
 include("info.jl")
 include("constants.jl")
 include("types.jl")
+include("FieldModels/FieldModels.jl")
 include("gdz.jl")
 include("vec2.jl")
 include("spherical_harmonics.jl")

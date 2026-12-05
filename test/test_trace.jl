@@ -36,7 +36,7 @@
         @test 5.9 < r_end <= 6.1
     end
 
-    @testset "CoordinateVector input interface" begin
+    @testset "FrameVector input interface" begin
         pos = GEO(3.0, 0.0, 0.0)
         sol = trace(pos, t, Tsit5(); rlim = 10.0, r0 = 1.0)
 
@@ -45,10 +45,10 @@
     end
 
     @testset "non-Cartesian input" begin
-        g = GDZ(60.0, 5.0, 10000.0)
-        sol = trace(GEO(GeoCotrans.gdz2car(60.0, 5.0, 10000.0)), t, Tsit5())
+        g = GeodeticPoint(60.0, 5.0, 10000.0)
+        sol = trace(GEO(GeoCotrans.gdz2car(g)), t, Tsit5())
         @test trace(g, t, Tsit5()).u[end] ≈ sol.u[end]
-        @test trace(collect(g), t, Tsit5(); from = GDZ()).u[end] ≈ sol.u[end]
+        @test trace(collect(Tuple(g)), t, Tsit5(); from = Geodetic()).u[end] ≈ sol.u[end]
         @test_throws ArgumentError trace(GEO(3.0, 0.0, 0.0), t, Tsit5(); dir = 2)
     end
 end

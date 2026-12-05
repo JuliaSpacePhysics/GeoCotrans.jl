@@ -294,7 +294,6 @@ _first_coeffs(c::GaussCoefficients) = c
 _first_coeffs(c::TimeVaryingGaussCoefficients) = first(first(c.pieces))
 
 native_csys(m::SphericalHarmonicModel) = (m.frame, Spherical())
-Base.@deprecate getcsys(m::SphericalHarmonicModel) GeoCotrans.native_csys(m)
 reference_radius(m::SphericalHarmonicModel) = m.radius
 
 evalmodel(m::SphericalHarmonicModel, r, θ, φ, t) = evalsph(_coeffs_at(m.coeffs, t), r, θ, φ, m.degree, m.order)
