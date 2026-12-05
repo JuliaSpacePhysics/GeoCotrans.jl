@@ -2,6 +2,10 @@
 
 ## [0.4.0] - Unreleased
 
+### Changed
+
+- **Breaking**: the `dims` keyword is removed; use `dim`.
+
 ### Removed
 
 - **Breaking**: the `GeoCotrans.FieldLineTracing` submodule; `trace` and `find_magequator` live in `GeoCotrans`.

@@ -269,12 +269,11 @@ end
 
     # matrix path: per-sample times
     ts = [t + Hour(i) for i in 0:4]
-    B = transform(GEI => GSM, A, ts; dims = 2)
-    @test B ≈ gei2gsm(A, ts; dims = 2)
+    B = transform(GEI => GSM, A, ts; dim = 2)
+    @test B ≈ gei2gsm(A, ts; dim = 2)
 
-    # matrix path: dims = 1
+    # matrix path: dim = 1
     A1 = permutedims(A)
-    @test transform(GEI => GSM, A1, ts; dims = 1) ≈ permutedims(B)
     @test transform(GEI => GSM, A1, ts; dim = 1) ≈ permutedims(B)
     @test transform(GEI => GSM, A, Ref(t)) ≈ R * A
 

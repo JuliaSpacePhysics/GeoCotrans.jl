@@ -100,8 +100,8 @@ _apply(g, x::AbstractArray) = rebuild(x, g(unwrap(x)))
 end
 
 # matrix path: `t` follows broadcast rules as in `mapsamples`
-@inline function transform(p::Pair, A::AbstractMatrix, t; dim=nothing, dims=nothing)
-    dim = _sampledim(A, @something dim dims Some(nothing))
+@inline function transform(p::Pair, A::AbstractMatrix, t; dim = nothing)
+    dim = _sampledim(A, dim)
     bt = Base.broadcastable(t)
     isempty(axes(bt)) || return mapsamples(_rotate(p), A, bt; dim)
     (f0, r0), (f1, r1) = _csys(p.first), _csys(p.second)
@@ -124,8 +124,6 @@ _sampledim(A, ::Nothing) = something(tdimnum(A), 2)
 _rotate(p::Pair) = _rotate(_csys(p.first), _csys(p.second))
 _rotate(c0, c1) = (x, t) -> _converter(c0, c1, t)(SVector{3}(x))
 
-# `coord_maps` is the name lookup SPEDAS ≤ 0.3 imports
-const coord_maps = Dict{Tuple{Symbol, Symbol}, Function}()
 for F1 in FRAME_NAMES, F2 in FRAME_NAMES
     F1 == F2 && continue
     a, b = Symbol(lowercase(String(F1))), Symbol(lowercase(String(F2)))
@@ -141,5 +139,4 @@ for F1 in FRAME_NAMES, F2 in FRAME_NAMES
     @eval @inline $func(args...; kw...) = transform($F1 => $F2, args...; kw...)
     @eval @doc $doc $func
     @eval export $func
-    coord_maps[(a, b)] = @eval $func
 end
