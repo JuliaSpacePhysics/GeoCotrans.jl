@@ -35,7 +35,7 @@ end
 
 @testitem "Unitful positions" begin
     using Dates, Unitful
-    using GeoCotrans: SphericalHarmonicModel, IGRF_COEFFS, R🜨
+    using GeoCotrans: SphericalHarmonicModel, SphericalBasis, IGRF_COEFFS, R🜨
     t = DateTime(2020)
     r, θ, φ = 1.5, 0.7, 2.0
     x = r * R🜨 * u"km"
@@ -47,6 +47,7 @@ end
     @test m(SphericalPoint(GSM, x, θ, φ), t) ≈ m(r, θ, φ, t; from = (GSM, Spherical))
     gsw = GSW([-400.0, -40.0, 0.0])
     @test m(gsw(x, 0u"km", 2x), t) ≈ m(gsw(r, 0.0, 2r), t)
+    @test (@inferred SphericalBasis(GSM(x, -x, 2x))) ≈ SphericalBasis(GSM(r, -r, 2r))
     a = GeoCotrans.at(m, t)
     @test a(uconvert(u"m", x), θ, φ) ≈ m(r, θ, φ, t)
     @test a([x, 0u"km", 2x]) ≈ m([x, 0u"km", 2x], t)

@@ -17,6 +17,7 @@ Transformations between geocentric reference frames, IGRF-14 geomagnetic field, 
 - [`MAG`](@ref): $(description(MAG))
 - [`SM`](@ref): $(description(SM))
 - [`GSW`](@ref)`(v)`: Geocentric Solar Wind reference frame.
+- [`GeoCotrans.ENUBasis`](@ref)`(g)`, [`GeoCotrans.SphericalBasis`](@ref)`(pos)`: local East-North-Up and `(r̂, θ̂, φ̂)` axes at a point, e.g. `transform(GeoCotrans.ENUBasis(g) => GSM, B, t)`.
 
 `GeoCotrans.frame(name)` converts a name (e.g. `"gse"` from CDF `COORDINATE_SYSTEM` metadata, case-insensitive) to its frame.
 
@@ -57,7 +58,7 @@ export FrameVector, SphericalPoint, GeodeticPoint
 export get_mlt
 export trace, find_magequator
 VERSION >= v"1.11" && eval(Meta.parse("""
-    public Frame, AbstractReferenceFrame, AbstractPoint,
+    public Frame, AbstractBasis, AbstractReferenceFrame, AbstractPoint, ENUBasis, SphericalBasis,
         frame, framename, representation, gdz2sph, gdz2car, car2gdz,
         MagneticFieldModel, at, freeze, native_csys, evalmodel, reference_radius, dipole_tilt,
         SphericalHarmonicModel, GaussCoefficients

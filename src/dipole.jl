@@ -30,5 +30,5 @@ function dipole_tilt(time)
     # sin(μ) = dipole · sun
     return asin(dot(calc_dipole_gei(time), sun_gei(time)))
 end
-dipole_tilt(time, frame) = asin((rotation(GEI, frame, time) * calc_dipole_gei(time))[1])
+dipole_tilt(time, frame::AbstractReferenceFrame) = asin((rotation(GEI, frame, time) * calc_dipole_gei(time))[1])
 dipole_tilt(time, ::Frame{:GSM}) = dipole_tilt(time)

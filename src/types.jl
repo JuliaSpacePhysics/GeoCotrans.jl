@@ -1,4 +1,5 @@
-abstract type AbstractReferenceFrame end
+abstract type AbstractBasis end
+abstract type AbstractReferenceFrame <: AbstractBasis end
 abstract type AbstractRepresentation end
 abstract type AbstractPoint end
 
@@ -14,15 +15,17 @@ const Geodetic = Representation{:Geodetic}()
 
 Base.show(io::IO, ::Frame{S}) where {S} = print(io, S)
 Base.show(io::IO, ::Representation{S}) where {S} = print(io, S)
-# Parametrized frames opt into value equality/hashing by defining `_frame_key(f)` as a tuple of `(Type, fields...)`.
-_frame_key(::AbstractReferenceFrame) = nothing
-Base.:(==)(a::AbstractReferenceFrame, b::AbstractReferenceFrame) =
+# Parametrized bases/frames opt into value equality/hashing by defining `_frame_key(f)` as a tuple of `(Type, fields...)`.
+_frame_key(::AbstractBasis) = nothing
+Base.:(==)(a::AbstractBasis, b::AbstractBasis) =
     (ka = _frame_key(a); isnothing(ka) ? a === b : ka == _frame_key(b))
-Base.isequal(a::AbstractReferenceFrame, b::AbstractReferenceFrame) =
+Base.isequal(a::AbstractBasis, b::AbstractBasis) =
     (ka = _frame_key(a); isnothing(ka) ? a === b : isequal(ka, _frame_key(b)))
-Base.hash(f::AbstractReferenceFrame, h::UInt) =
+Base.hash(f::AbstractBasis, h::UInt) =
     (k = _frame_key(f); isnothing(k) ? invoke(hash, Tuple{Any, UInt}, f, h) : hash(k, h))
-Base.isapprox(a::AbstractReferenceFrame, b::AbstractReferenceFrame; kw...) = a == b
+Base.isapprox(a::AbstractBasis, b::AbstractBasis; kw...) = a == b
+_require_frame(::AbstractReferenceFrame) = nothing
+_require_frame(b::AbstractBasis) = throw(ArgumentError("$(repr(b)) is a vector basis, not a reference frame"))
 
 """
     FrameVector(frame, x, y, z)
@@ -34,15 +37,15 @@ Operations that commute with rotations keep the tag: `+`, `-`, scalar `*` and `/
 `⋅`, `norm` give scalars.
 Other operations (broadcasting, `M * v`, …) act on components and return an untagged `SVector`.
 """
-struct FrameVector{F <: AbstractReferenceFrame, T} <: StaticVector{3, T}
+struct FrameVector{F <: AbstractBasis, T} <: StaticVector{3, T}
     frame::F
     x::T
     y::T
     z::T
 end
 
-FrameVector(f::AbstractReferenceFrame, x, y, z) = FrameVector(f, promote(x, y, z)...)
-FrameVector(f::AbstractReferenceFrame, v) = FrameVector(f, v[1], v[2], v[3])
+FrameVector(f::AbstractBasis, x, y, z) = FrameVector(f, promote(x, y, z)...)
+FrameVector(f::AbstractBasis, v) = FrameVector(f, v[1], v[2], v[3])
 
 Base.@propagate_inbounds function Base.getindex(v::FrameVector, i::Int)
     @boundscheck 1 <= i <= 3 || throw(BoundsError(v, i))
@@ -115,8 +118,8 @@ _eltype_csys(::Type) = nothing
 _cartesian(x) = x
 _cartesian(x::AbstractPoint) = to_cartesian(representation(x), x)
 
-(f::AbstractReferenceFrame)(x, y, z) = FrameVector(f, x, y, z)
-function (f::AbstractReferenceFrame)(𝐫)
+(f::AbstractBasis)(x, y, z) = FrameVector(f, x, y, z)
+function (f::AbstractBasis)(𝐫)
     c = frame(𝐫)
     isnothing(c) || _check_frame_match(f, c)
     x = _cartesian(𝐫)
@@ -145,8 +148,8 @@ description(::Frame{S}) where {S} = FrameDescriptions[S]
 frame(::Any) = nothing
 frame(v::FrameVector) = v.frame
 frame(s::SphericalPoint) = s.frame
-frame(f::AbstractReferenceFrame) = f
-frame(csys::Tuple{AbstractReferenceFrame, AbstractRepresentation}) = csys[1]
+frame(f::AbstractBasis) = f
+frame(csys::Tuple{AbstractBasis, AbstractRepresentation}) = csys[1]
 # by name (`:GSE`, `"gse"`), e.g. from CDF `COORDINATE_SYSTEM` metadata. Symbols compare by identity so literals constant-fold.
 @eval @inline function frame(s::Symbol)
     $((:(s === $(QuoteNode(n)) && return $n) for n in FRAME_NAMES)...)
@@ -168,12 +171,13 @@ function _iequal(s, upper)
 end
 "Canonical symbol name of reference frame `x` (e.g. `framename(GSM) === :GSM`)."
 framename(::Frame{S}) where {S} = S
-framename(f::AbstractReferenceFrame) = nameof(typeof(f))
+framename(f::AbstractBasis) = nameof(typeof(f))
 framename(x) = framename(_checked_frame(x))
 _checked_frame(x) = @something frame(x) throw(ArgumentError("unknown reference frame $(repr(x))"))
 # geodetic coordinates are defined on the Earth's ellipsoid, so only in GEO
-_check_csys(f, ::Representation{:Geodetic}) = f === GEO || throw(ArgumentError("geodetic coordinates are only defined in GEO, not $(repr(f))"))
-_check_csys(f, r) = nothing
+_check_csys(f::AbstractBasis, ::Representation{:Geodetic}) = f === GEO || throw(ArgumentError("geodetic coordinates are only defined in GEO, not $(repr(f))"))
+_check_csys(::AbstractBasis, ::Representation{:Cartesian3}) = nothing
+_check_csys(b::AbstractBasis, _) = _require_frame(b)
 # `(frame, representation)` of spec `x` (a frame, a representation, or
 # a `(frame, representation)` tuple), filling what `x` leaves out from `default`
 function _csys(x, (f0, r0) = (nothing, Cartesian3))
@@ -192,8 +196,8 @@ _pos_csys(x::_Tagged, _) = (frame(x), representation(x))
 _pos_csys(_, default) = default
 # get the coordinate representation
 representation(::Any) = nothing
-representation(::AbstractReferenceFrame) = Cartesian3
+representation(::AbstractBasis) = Cartesian3
 representation(r::AbstractRepresentation) = r
 representation(::FrameVector) = Cartesian3
 representation(::SphericalPoint) = Spherical
-representation(csys::Tuple{AbstractReferenceFrame, AbstractRepresentation}) = csys[2]
+representation(csys::Tuple{AbstractBasis, AbstractRepresentation}) = csys[2]

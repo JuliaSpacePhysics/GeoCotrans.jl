@@ -5,15 +5,14 @@
 Cartesian position, or vector `B` at that position, to spherical, with `θ ∈ [0, π]` and `φ ∈ [0, 2π)` in radians (`φ = 0` on the polar axis).
 Also `car2sph(xyz)`, `car2sph(B, xyz)`; likewise for [`sph2car`](@ref), [`car2sphd`](@ref), [`sphd2car`](@ref).
 """
-car2sph(x, y, z) = car2sph(promote(x, y, z)...)
+car2sph(x, y, z) = SA[_sph_coords(x, y, z)...]
 
-function car2sph(x::T, y::T, z::T) where {T}
+function _sph_coords(x, y, z)
     r = sqrt(x^2 + y^2 + z^2)
-    r < 1.0e-10 * oneunit(r) && return zero(SVector{3, typeof(r)})
     θ = atan(hypot(x, y), z)
     φ = atan(y, x)
-    (φ < 0) && (φ += 2π)
-    return SA[r, θ, φ]
+    (φ < 0) && (φ += oftype(φ, 2π))
+    return r < 1.0e-10 * oneunit(r) ? (zero(r), zero(θ), zero(φ)) : (r, θ, φ)
 end
 
 function car2sph(Bx, By, Bz, x, y, z)

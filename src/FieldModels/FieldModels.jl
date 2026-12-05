@@ -27,6 +27,7 @@ Bind `model` to `t`, precomputing time-only state and the rotation from `from` t
 function at(model, t, from = nothing)
     csys = _csys(from, native_csys(model))
     f = csys[1]
+    _require_frame(f)
     m = freeze(model, t)
     mf = native_csys(m)[1]
     # decided by type so `R` is inferable
@@ -63,6 +64,7 @@ reference_radius(a::At) = reference_radius(a.model)
 @inline function _evaluate(m, 𝐫, t; from = nothing, to = nothing, kw...)
     model_csys = native_csys(m)
     from_csys = _pos_csys(𝐫, _csys(from, model_csys))
+    _require_frame(from_csys[1])
     to_csys = _csys(to, from_csys)
     return evaluate_model(m, 𝐫, t, from_csys, to_csys; kw...)
 end
