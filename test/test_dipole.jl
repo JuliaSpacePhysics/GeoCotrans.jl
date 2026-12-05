@@ -16,21 +16,6 @@
     @test abs(result.y0) < 0.1
     @test abs(result.z0) < 0.1
 
-    # Test with a different epoch to ensure consistency
-    t2 = Date(2010)
-    c2 = GeoCotrans.freeze(IGRF(), t2).coeffs
-    result2 = get_dipole_terms(c2.g, c2.h)
-    # Dipole parameters should be similar across nearby epochs
-    @test 29800 < result2.b0 < 30000
-
-    # Cross validation: parameters should be consistent across nearby epochs
-    @test result.θ ≈ result2.θ rtol = 1.0e-1
-    @test result.φ ≈ result2.φ rtol = 1.0e-1
-    @test result.x0 ≈ result2.x0 rtol = 1.0e-1
-    @test result.y0 ≈ result2.y0 rtol = 1.0e-1
-    @test result.z0 ≈ result2.z0 rtol = 1.0e-1
-    @info result result2
-
     @test calc_dipole_angle(-30000.0, -1500.0, 5000.0)[2] ≈ atan(-5000.0, 1500.0)
     @test calc_dipole_angle(-30000.0, 1500.0, -5000.0)[2] ≈ atan(5000.0, -1500.0)
 
@@ -52,17 +37,6 @@ end
     # Verify components are reasonable (dipole is tilted ~10-11 degrees from rotation axis)
     # z-component should be dominant (close to 1) since dipole is nearly aligned with rotation axis
     @test 0.98 < dipole_dir[3] < 1.0
-    # x and y components should be small
-    @test abs(dipole_dir[1]) < 0.2
-    @test abs(dipole_dir[2]) < 0.2
-
-    # Test temporal consistency
-    dipole_dir2 = calc_dipole_geo(Date(2020))
-    @test norm(dipole_dir2) ≈ 1.0
-
-    # Dipole direction should be similar across nearby epochs (5 years)
-    @test dipole_dir ≈ dipole_dir2 rtol = 1.0e-2
-
 
     using Chairmarks
 

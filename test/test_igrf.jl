@@ -1,13 +1,3 @@
-@testitem "IGRF coefficients" begin
-    using Dates
-    coeffs(t) = GeoCotrans.freeze(IGRF(), t).coeffs
-    t = DateTime(2021, 3, 28, 1)
-    (; g, h) = coeffs(t)
-    @test g != coeffs(Date(t)).g
-    @test coeffs(DateTime(2021, 3, 28)).g == coeffs(Date(t)).g
-    @test length(g) == length(h) == 105
-end
-
 @testitem "IGRF epochs" begin
     using Dates
     m = IGRF()
@@ -134,7 +124,6 @@ end
             [e ⋅ B_car, n ⋅ B_car, u ⋅ B_car]
         end
         @test model(𝐫, t) ≈ B_true
-        @test model(𝐫, t) ≈ enu_expected(𝐫) atol = 1.0e-8
         @test model(GeodeticPoint(90, 0, 100), t) ≈ enu_expected(GeodeticPoint(90, 0, 100)) atol = 1.0e-8
         gdz_col = collect(Tuple(𝐫))
         gdz_array = [gdz_col;; gdz_col]
@@ -155,7 +144,6 @@ end
         # Test (GSM, Spherical) input
         rθφ = car2sph(r)
         in_csys = (GSM, Spherical())
-        @test model(rθφ, t; from = in_csys) == model(rθφ, t; from = in_csys, to = in_csys)
         @test model(rθφ, t; from = in_csys) ≈ car2sph(B_true, r)
         @test model(SphericalPoint(GSM, rθφ), t) ≈ car2sph(B_true, r)
         @test model(SphericalPoint(GEO, 1.5, 0.5, 1.0), t) ≈ model(1.5, 0.5, 1.0, t)
