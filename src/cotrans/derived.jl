@@ -1,11 +1,11 @@
 # Frames defined by `parent_frame(f)` and `rotation_from_parent(f, t)`.
 # `rotation_from_parent` returns an `SMatrix{3, 3}` of eltype at least Float64
 _depth(::Frame) = 0
-_depth(f::AbstractReferenceFrame) = _depth(parent_frame(f)) + 1
+_depth(f::AbstractBasis) = _depth(parent_frame(f)) + 1
 
 _wide(x) = x * 1.0
 
-function rotation(a::AbstractReferenceFrame, b::AbstractReferenceFrame, t)
+function rotation(a::AbstractBasis, b::AbstractBasis, t)
     a == b && return one(SMatrix{3, 3, Float64})
     da, db = _depth(a), _depth(b)
     if da > db

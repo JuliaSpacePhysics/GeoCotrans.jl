@@ -272,7 +272,7 @@ end
 Internal field model in `frame` from coefficients `coeffs`;
 positions are in units of `radius`, and `degree`/`order` truncate the expansion.
 """
-struct SphericalHarmonicModel{C, R, F} <: MagneticFieldModel
+struct SphericalHarmonicModel{C, R, F <: AbstractReferenceFrame} <: MagneticFieldModel
     name::String
     coeffs::C
     radius::R

@@ -13,6 +13,7 @@ function get_mlt(pos, time; from = nothing)
 end
 
 function _mlt_converter((f, r), time)
+    _require_frame(f)
     R_geo2mag = rotation(GEO, MAG, time)
     sun_mag = R_geo2mag * (rotation(GEI, GEO, time) * sun_gei(time))
     mlon_sun = atan(sun_mag[2], sun_mag[1])
