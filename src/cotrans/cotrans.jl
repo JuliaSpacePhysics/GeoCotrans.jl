@@ -144,7 +144,8 @@ for F1 in FRAME_NAMES, F2 in FRAME_NAMES
 
     Equivalent to [`transform`](@ref)`($F1 => $F2, x, t)`.
     """
-    @eval @inline $func(args...; kw...) = transform($F1 => $F2, args...; kw...)
+    @eval $func(x, t; kw...) = transform($F1 => $F2, x, t; kw...)
+    @eval $func(A; kw...) = transform($F1 => $F2, A; kw...)
     @eval @doc $doc $func
     @eval export $func
 end
