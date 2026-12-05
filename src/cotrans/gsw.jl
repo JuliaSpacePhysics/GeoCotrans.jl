@@ -13,13 +13,13 @@ GSW(v) = GSW(SVector{3}(v))
 export GSW
 
 # GSE → GSW: rows are the GSW axes in GSE
-function rotation(p::Pair{GSE, <:GSW}, t)
-    d = rotation(GEI() => GSE(), t) * calc_dipole_gei(t)
-    x = -normalize(p.second.v)
+function rotation(::Frame{:GSE}, gsw::GSW, t)
+    d = rotation(GEI, GSE, t) * calc_dipole_gei(t)
+    x = -normalize(gsw.v)
     y = normalize(d × x)
     return transpose(hcat(x, y, x × y))
 end
 
-rotation(p::Pair{<:Any, <:GSW}, t) = rotation(GSE() => p.second, t) * rotation(p.first => GSE(), t)
-rotation(p::Pair{<:GSW, <:Any}, t) = transpose(rotation(p.second => p.first, t))
-rotation(p::Pair{<:GSW, <:GSW}, t) = rotation(GSE() => p.second, t) * rotation(p.first => GSE(), t)
+rotation(from::AbstractReferenceFrame, gsw::GSW, t) = rotation(GSE, gsw, t) * rotation(from, GSE, t)
+rotation(gsw::GSW, to::AbstractReferenceFrame, t) = transpose(rotation(to, gsw, t))
+rotation(a::GSW, b::GSW, t) = rotation(GSE, b, t) * rotation(a, GSE, t)

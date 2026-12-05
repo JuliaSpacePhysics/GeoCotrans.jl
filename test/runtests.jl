@@ -14,19 +14,22 @@ end
 @testitem "Frames and Representations" begin
     using GeoCotrans: getcsys, representation
     # Default coordinate representation is Cartesian3
-    @test representation(GEO()) == Cartesian3()
+    @test representation(GEO) == Cartesian3()
 end
 
 @testitem "CoordinateVector" begin
     using Dates
-    using GeoCotrans: getcsys, GDZ, GEO, Geodetic, representation
+    using GeoCotrans: framename, getcsys, GDZ, GEO, GSM, GSW, Geodetic, representation
+
+    @test framename(GEO) === :GEO
+    @test framename(GSW([-400.0, 0.0, 0.0])) === :GSW
 
     𝐫 = GDZ(; lon = 60, lat = 0, alt = 5)
-    @test getcsys(𝐫) == getcsys(GDZ) == (GEO(), Geodetic())
-    @test 𝐫 .* 2.0 isa GeoCotrans.CoordinateVector{GEO, Geodetic}
+    @test getcsys(𝐫) == getcsys(GDZ) == (GEO, Geodetic())
+    @test 𝐫 .* 2.0 isa GeoCotrans.CoordinateVector{GeoCotrans.Frame{:GEO}, Geodetic}
     @test representation(𝐫) == Geodetic()
     @test_throws ArgumentError GDZ(; alt = 5)
-    @test_throws ArgumentError GeoCotrans.CoordinateVector{GSM, Geodetic}(0, 60, 5)
+    @test_throws ArgumentError GeoCotrans.CoordinateVector{GeoCotrans.Frame{:GSM}, Geodetic}(0, 60, 5)
 end
 
 @testitem "gse2gsm" begin
@@ -38,7 +41,7 @@ end
     gsm = gse2gsm(gse, t)
     @test gsm isa AbstractVector
     @test size(gsm) == (3,)
-    @test_throws AssertionError gse2gsm(GeoCotrans.CoordinateVector{GSM, Cartesian3}(1, 2, 3), t)
+    @test_throws AssertionError gse2gsm(GeoCotrans.CoordinateVector{GeoCotrans.Frame{:GSM}, Cartesian3}(1, 2, 3), t)
 
     # Test GSE->GSM transformation
     # Data from Python test case
@@ -72,7 +75,7 @@ end
     @test gse2gsm(daT, t; dim = Ti) ≈ permutedims(gse2gsm(da, t; dim = Ti))
 
     @testset "model evaluation for DimArray" begin
-        @test_nowarn IGRF()(gsm_da; from = (GSM(), Cartesian3()), scale = 1 / 6371.2)
+        @test_nowarn IGRF()(gsm_da; from = (GSM, Cartesian3()), scale = 1 / 6371.2)
     end
 end
 
@@ -164,9 +167,10 @@ end
     @test rotation(GEI => GEI, t) == I
     @test rotation(GSM => GSM, t) == I
 
-    frames = (GEI, GEO, GSM, GSE, MAG, SM)
+    frames = (GEI, GEO, GSM, GSE, MAG, SM, J2000)
     for F1 in frames, F2 in frames
         @test rotation(F2 => F1, t) ≈ transpose(rotation(F1 => F2, t))
+        @test rotation(F1, F2, t) == rotation(F1 => F2, t)
         for F3 in frames
             @test rotation(F2 => F3, t) * rotation(F1 => F2, t) ≈ rotation(F1 => F3, t)
         end
@@ -181,11 +185,11 @@ end
     x = GSM(3.0, 0.0, 1.0)
     @test at(IGRF(), t)(x) ≈ IGRF()(x, t)
     @test at(IGRF(), t)([3.0, 1.0, 0.5]) ≈ IGRF()([3.0, 1.0, 0.5], t)  # untagged: the model's representation
-    @test at(IGRF(), t, GSM())(x; to = GEO()) ≈ IGRF()(x, t; to = GEO())
-    a = at(IGRF(), t, GSM())
+    @test at(IGRF(), t, GSM)(x; to = GEO) ≈ IGRF()(x, t; to = GEO)
+    a = at(IGRF(), t, GSM)
     @test a(x...) ≈ IGRF()(x, t)
     A = [3.0 4.0; 0.0 0.5; 1.0 1.5]
-    expected = hcat((IGRF()(p, t; from = GSM()) for p in eachcol(A))...)
+    expected = hcat((IGRF()(p, t; from = GSM) for p in eachcol(A))...)
     @test a(A) ≈ expected
     @test a(permutedims(A); dim = 1) ≈ permutedims(expected)
 end
@@ -201,22 +205,22 @@ end
     # OMNI's V (without Earth's orbital motion) from OMNI's Bx (GSE), By, Bz (GSM) and V (GSE)
     f = GSW([-416.5, -44.6, 0.5])
     @test transform(GSM => f, [6.61, -6.56, -0.68], t) ≈ [5.88, -7.21, -0.84] atol = 0.02
+    @test rotation(f => f, t) ≈ I
     @test dipole_tilt(t, f) ≈ 0.0560 atol = 1.0e-4
+    @test dipole_tilt(t, GSM) == dipole_tilt(t)
 end
 
-@testitem "frames by name" begin
+@testitem "frame specs" begin
     using Dates
     using GeoCotrans: frame
 
     t = DateTime(2001, 1, 1, 2, 3, 4)
     x = [1.0, 2.0, 3.0]
-    @test frame(:GSE) === frame("gse") === frame("Gse") === GSE()
+    @test frame(:GSE) === frame("gse") === frame("Gse") === GSE
     @test frame("foo") === nothing
-    @test transform("gse" => :SM, x, t) ≈ transform(GSE => SM, x, t)
-    @test IGRF()(x, t; from = :GSM) ≈ IGRF()(x, t; from = GSM())  # a name, like a frame, means Cartesian
-    @test transform("j2000" => GEI, x, t) ≈ transform(J2000 => GEI, x, t)
-    @test_throws "unknown reference frame :gse" transform(:gse => GEO, x, t)
-    @test_throws "unknown reference frame :foo" transform(:foo => GEO, [x x], [t, t])
+    @test_throws ArgumentError transform(Geodetic => GSM, x, t)  # a type is not a spec
+    @test_throws ArgumentError transform("gse" => SM, [x x], [t, t])
+    @test_throws ArgumentError transform((:GSM, Spherical()) => GEO, x, t)
 end
 
 @testitem "transform interface" begin
@@ -229,30 +233,27 @@ end
 
     x = [1.0, 2.0, 3.0]
     @test transform(GEI => GSM, x, t) ≈ R * x
-    # frames as instances are equivalent to types
-    @test rotation(GEI() => GSM(), t) == R
-    @test transform(GEI() => GSM, x, t) ≈ R * x
     @test transform(GEI => GSM, Tuple(x), t) ≈ R * x
 
     # CoordinateVector: frame inferred via internal vector type
-    gei = GeoCotrans.CoordinateVector{GEI, Cartesian3}(1.0, 2.0, 3.0)
+    gei = GeoCotrans.CoordinateVector{GeoCotrans.Frame{:GEI}, Cartesian3}(1.0, 2.0, 3.0)
     gsm = transform(GSM, gei, t)
-    @test gsm isa GeoCotrans.CoordinateVector{GSM, Cartesian3}
+    @test gsm isa GeoCotrans.CoordinateVector{GeoCotrans.Frame{:GSM}, Cartesian3}
     @test gsm ≈ gei2gsm(gei, t)
     @test transform(GEI => GSM, gei, t) ≈ gsm
-    @test transform(GEI => GSM(), gei, t) isa GeoCotrans.CoordinateVector{GSM, Cartesian3}
+    @test transform(GEI => GSM, gei, t) isa GeoCotrans.CoordinateVector{GeoCotrans.Frame{:GSM}, Cartesian3}
 
     # non-Cartesian representations are converted first
     @test transform(GEO => GSM, GDZ(60.0, 5.0, 100.0), t) ≈ geo2gsm(GeoCotrans.gdz2car(60.0, 5.0, 100.0), t)
-    @test transform(GEI => GSM, GeoCotrans.CoordinateVector{GEI, Spherical}(2.0, 0.5, 1.0), t) ≈ R * sph2car(2.0, 0.5, 1.0)
+    @test transform(GEI => GSM, GeoCotrans.CoordinateVector{GeoCotrans.Frame{:GEI}, Spherical}(2.0, 0.5, 1.0), t) ≈ R * sph2car(2.0, 0.5, 1.0)
     @test GEO(GDZ(60.0, 5.0, 100.0)) ≈ GeoCotrans.gdz2car(60.0, 5.0, 100.0)
     g = GDZ(60.0, 5.0, 100.0)
     g_gsm = geo2gsm(GeoCotrans.gdz2car(60.0, 5.0, 100.0), t)
     g_back = transform(GDZ(), GSM(g_gsm), t)
-    @test g_back isa GeoCotrans.CoordinateVector{GEO, Geodetic} && g_back ≈ g
+    @test g_back isa GeoCotrans.CoordinateVector{GeoCotrans.Frame{:GEO}, Geodetic} && g_back ≈ g
     # raw components take the spec's representation
     @test transform(GDZ() => GSM, collect(g), t) ≈ g_gsm
-    @test transform(GEI => (GSM(), Spherical()), x, t) ≈ car2sph(R * x)
+    @test transform(GEI => (GSM, Spherical()), x, t) ≈ car2sph(R * x)
     @test transform(GDZ() => GSM, [g g], t) ≈ [g_gsm g_gsm]
     @test transform(GSM => GDZ(), [g_gsm g_gsm], [t, t]) ≈ [g g]
 

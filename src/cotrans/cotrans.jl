@@ -3,22 +3,21 @@ export rotation, transform
 """
     rotation(from => to, t)
 
-Rotation matrix taking vectors from reference frame `from` to `to` at time `t`, e.g. `rotation(GEI() => GSM(), t)`.
+Rotation matrix taking vectors from reference frame `from` to `to` at time `t`, e.g. `rotation(GEI => GSM, t)`.
 """
 function rotation end
-# types (`GEI => GSM`) also work at a literal call site, but `Pair{DataType,DataType}` can cause dynamic dispatch once stored in a variable or passed through a function boundary.
 
-rotation(::Type{F}, ::Type{F}, ::Any) where {F} = one(SMatrix{3, 3, Float64})
-@inline rotation(p::Pair, t) = rotation(frametype(p.first), frametype(p.second), t)
+rotation(::F, ::F, ::Any) where {F <: Frame} = one(SMatrix{3, 3, Float64})
+@inline rotation(p::Pair, t) = rotation(p.first, p.second, t)
 
 """
     transform(from => to, x, t; dim)
     transform(from => to, A; dim)
     transform(to, x::CoordinateVector, t)
 
-Transform `x` from reference frame `from` to `to` at time(s) `t`, e.g. `transform(GEO() => GSM(), x, t)`.
+Transform `x` from reference frame `from` to `to` at time(s) `t`, e.g. `transform(GEO => GSM, x, t)`.
 `from` can be omitted for `x::CoordinateVector` (e.g. `GEO(x, y, z)`).
-`from`/`to` may carry a representation, e.g. `GDZ() => GSM` or `GSM => (GSE(), Spherical())`; otherwise components are Cartesian.
+`from`/`to` may carry a representation, e.g. `GDZ() => GSM` or `GSM => (GSE, Spherical())`; otherwise components are Cartesian.
 
 `x` may be a 3-vector or a batched matrix (see [`GeoCotrans`](@ref) conventions).
 """
@@ -38,7 +37,7 @@ end
 const edges = ((:GEI, :GEO), (:GEI, :GSM), (:GEI, :GSE), (:GSE, :GSM), (:GEO, :MAG), (:GSM, :SM), (:J2000, :GEI))
 
 for (A, B) in edges
-    @eval rotation(::Type{$B}, ::Type{$A}, t) = transpose(rotation($A, $B, t))
+    @eval rotation(::Frame{$(QuoteNode(B))}, ::Frame{$(QuoteNode(A))}, t) = transpose(rotation($A, $B, t))
 end
 
 function _shortest_path(from, to)
@@ -62,10 +61,10 @@ for A in FRAME_NAMES, B in FRAME_NAMES
     length(path) > 2 || continue
     R = foldl((R, i) -> :(rotation($(path[i]), $(path[i + 1]), t) * $R), 2:(length(path) - 1);
         init = :(rotation($(path[1]), $(path[2]), t)))
-    @eval rotation(::Type{$A}, ::Type{$B}, t) = $R
+    @eval rotation(::Frame{$(QuoteNode(A))}, ::Frame{$(QuoteNode(B))}, t) = $R
 end
 
-@inline transform(To, x::CoordinateVector{F}, t) where {F} = transform(F => To, x, t)
+@inline transform(To, x::CoordinateVector{F}, t) where {F} = transform(F() => To, x, t)
 
 @inline function transform(p::Pair, x::CoordinateVector{F, R}, t) where {F, R}
     @assert _csys(p.first)[1] isa F
@@ -75,14 +74,10 @@ end
 
 _tagged(f, r, x) = Base.issingletontype(typeof(f)) ? CoordinateVector{typeof(f), typeof(r)}(x...) : SVector{3}(x)
 
-# branching on each concrete frame known at runtime (e.g. from names) keeps `R` inferable
-@eval @inline _split(f, x) = $(foldr((n, ex) -> :(x isa $n ? f($n()) : $ex), FRAME_NAMES; init = :(f(x))))
-_rotation(f0, f1, t) = _split(a -> _split(b -> rotation(a => b, t), f1), f0)
-
 # per-sample map of components from `(f0, r0)` to `(f1, r1)` at time `t`
 @inline _converter(p::Pair, t) = _converter(_csys(p.first), _csys(p.second), t)
 @inline function _converter((f0, r0), (f1, r1), t)
-    R = _rotation(f0, f1, t)
+    R = rotation(f0, f1, t)
     return x -> from_cartesian(r1, R * to_cartesian(r0, x))
 end
 
@@ -109,7 +104,7 @@ end
         g = _converter((f0, r0), (f1, r1), bt[])
         return mapsamples(x -> g(SVector{3}(x)), A; dim)
     end
-    R, U = _rotation(f0, f1, bt[]), unwrap(A)
+    R, U = rotation(f0, f1, bt[]), unwrap(A)
     return rebuild(A, dim == 2 ? R * U : transpose(R * transpose(U)))
 end
 
@@ -120,7 +115,6 @@ _sampledim(A, ::Nothing) = something(tdimnum(A), 2)
 # containers carrying their own times (e.g. DimArray, KeyedArray)
 @inline transform(p::Pair, A::AbstractMatrix; dim=nothing) = transform(p, A, times(A, dim); dim)
 
-# barrier: a `Pair` of frame types would dispatch dynamically on every sample
 _rotate(p::Pair) = _rotate(_csys(p.first), _csys(p.second))
 _rotate(c0, c1) = (x, t) -> _converter(c0, c1, t)(SVector{3}(x))
 

@@ -8,12 +8,12 @@
 @inline _R3(α) = _R3(sincos(α)...)
 
 # GEI → GEO: T1 = <θ, Z> with Greenwich sidereal time θ (radians), or derived from a time.
-@inline rotation(::Type{GEI}, ::Type{GEO}, gst) = _R3(gst)
-rotation(::Type{GEI}, ::Type{GEO}, time::AbstractTime) = rotation(GEI, GEO, gmst(time))
+@inline rotation(::Frame{:GEI}, ::Frame{:GEO}, gst) = _R3(gst)
+rotation(::Frame{:GEI}, ::Frame{:GEO}, time::AbstractTime) = rotation(GEI, GEO, gmst(time))
 
 # GEI → GSM: rows are the GSM axes in GEI, as in IRBEM
 # https://github.com/PRBEM/IRBEM/blob/e7cecb00caf97bb6357f063d2ba1aa76d71a3705/source/init_nouveau.f#L438
-function rotation(::Type{GEI}, ::Type{GSM}, time)
+function rotation(::Frame{:GEI}, ::Frame{:GSM}, time)
     x = sun_gei(time)
     y = normalize(calc_dipole_gei(time) × x)
     return transpose(hcat(x, y, x × y))
@@ -25,13 +25,13 @@ function _ecliptic_pole_gei(ε)
 end
 
 # GEI → GSE: T2 = <λ, Z> * <ε, X>: tilt to the ecliptic by the obliquity ε, then turn X to the Sun's longitude λ.
-function rotation(::Type{GEI}, ::Type{GSE}, time)
+function rotation(::Frame{:GEI}, ::Frame{:GSE}, time)
     λ, ε = sun_ecliptic(time)
     return _R3(λ) * _R1(ε)
 end
 
 # GSE → GSM: T3 = <-ψ, X>, aligning GSE Z with GSM Z.
-function rotation(::Type{GSE}, ::Type{GSM}, time)
+function rotation(::Frame{:GSE}, ::Frame{:GSM}, time)
     λ, ε = sun_ecliptic(time)
     d = calc_dipole_gei(time)
     y = d × _sun_gei(λ, ε)  # ∥ GSM Y
@@ -44,18 +44,18 @@ end
 
 # GEO → MAG: T5 = <lat - 90°, Y> * <long, Z> for dipole pole (lat, long); with dipole colatitude θ and longitude φ,
 # `_R3` brings the dipole meridian to XZ, `_R2` the dipole to Z.
-function rotation(::Type{GEO}, ::Type{MAG}, time)
+function rotation(::Frame{:GEO}, ::Frame{:MAG}, time)
     θ, φ = calc_dipole_angle(time)
     return _R2(θ) * _R3(φ)
 end
 
 # GSM → SM: T4 = <-μ, Y> with dipole tilt μ.
-rotation(::Type{GSM}, ::Type{SM}, time) = _R2(dipole_tilt(time))
+rotation(::Frame{:GSM}, ::Frame{:SM}, time) = _R2(dipole_tilt(time))
 
 # J2000 → GEI: IAU 1976 precession to the mean equator and equinox of date, then nutation to the true ones, as in
 # SPEDAS `spd_make_j2000_matrix_vec`. Meeus (1998, ch. 22) four-term nutation is good to 0.5″, well under the
 # 0.01° of the sun series; UTC stands in for TT (~1 min, < 0.001″ of precession).
-function rotation(::Type{J2000}, ::Type{GEI}, time)
+function rotation(::Frame{:J2000}, ::Frame{:GEI}, time)
     T = (_days1900(time) - 36525) / 36525  # Julian centuries since J2000.0
     as = deg2rad(1 / 3600)
     ζ = as * T * (2306.2181 + T * (0.30188 + 0.017998T))

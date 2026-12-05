@@ -18,6 +18,8 @@ Transformations between geocentric reference frames, IGRF-14 geomagnetic field, 
 - [`SM`](@ref): $(description(SM))
 - [`GSW`](@ref)`(v)`: Geocentric Solar Wind reference frame.
 
+`GeoCotrans.frame(name)` converts a name (e.g. `"gse"` from CDF `COORDINATE_SYSTEM` metadata, case-insensitive) to its frame.
+
 `GEO(x, y, z)` etc. build a [`CoordinateVector`](@ref) tagged with its frame. Representations `Cartesian3`, `Spherical`, `Geodetic` follow the conventions above; [`getcsys`](@ref) gives `(frame, representation)`.
 [`GDZ`](@ref) `(lat, lon, alt)` is the geodetic representation of `GEO`. [`gdz2sph`](@ref) converts it to spherical.
 
@@ -56,7 +58,7 @@ export CoordinateVector, getcsys
 export get_mlt
 export trace, find_magequator
 VERSION >= v"1.11" && eval(Meta.parse("""
-    public frame, frametype, representation, at, freeze, native_csys,
+    public Frame, AbstractReferenceFrame, frame, framename, representation, at, freeze, native_csys,
         SphericalHarmonicModel, GaussCoefficients, TimeVaryingGaussCoefficients,
         evalmodel, reference_radius, dipole_tilt
 """))
