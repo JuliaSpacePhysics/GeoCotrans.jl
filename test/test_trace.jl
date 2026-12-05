@@ -6,7 +6,7 @@
 
     @testset "Tracing in both directions" begin
         pos = [3.0, 0.0, 0.5]
-        from = (GEO(), Cartesian3())
+        from = (GEO, Cartesian3())
 
         # Trace parallel to B
         sol_fwd = trace(pos, t, Tsit5(); dir = 1, from)
@@ -59,7 +59,7 @@ end
     t = DateTime(2020, 1, 1)
     pos = GEO(3.0, 0.5, 1.2)
     eq = find_magequator(pos, t, Tsit5())
-    @test norm(IGRF()(eq.pos, t; from = GEO())) ≈ eq.Bmin
+    @test norm(IGRF()(eq.pos, t; from = GEO)) ≈ eq.Bmin
     # IRBEM Fortran e7cecb0 `find_magequator(t, collect(pos); coord = "GEO", kext = 0)`
     @test eq.pos ≈ [3.6137059160487484, 0.7826024395774225, 0.06390538785274343] rtol = 1.0e-3
     @test eq.Bmin ≈ 567.5666905062388 rtol = 1.0e-3
@@ -70,12 +70,12 @@ end
 
     # model native to GSM: positions and field pass through the GSM transform
     struct GSMModel <: GeoCotrans.MagneticFieldModel end
-    GeoCotrans.native_csys(::GSMModel) = (GSM(), Cartesian3())
-    GeoCotrans.evalmodel(::GSMModel, x, y, z, t) = IGRF()([x, y, z], t; from = GSM()) + [0, 0, -20]
+    GeoCotrans.native_csys(::GSMModel) = (GSM, Cartesian3())
+    GeoCotrans.evalmodel(::GSMModel, x, y, z, t) = IGRF()([x, y, z], t; from = GSM) + [0, 0, -20]
     model = GSMModel()
     tt = DateTime(2001, 1, 1, 2, 3, 4)
     eq = find_magequator(GSM(-4.0, 0.0, 0.5), tt, Tsit5(); model)
-    Bmag(r) = norm(model(r, tt; from = GSM(), to = GSM()))
+    Bmag(r) = norm(model(r, tt; from = GSM, to = GSM))
     @test Bmag(eq.pos) ≈ eq.Bmin
     for dir in (1, -1)
         sol = trace(eq.pos, tt, Tsit5(); model, dir, maxs = 0.3)

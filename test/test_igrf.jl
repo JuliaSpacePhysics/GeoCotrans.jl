@@ -23,7 +23,7 @@ end
     using GeoCotrans: SphericalHarmonicModel, GaussCoefficients, IGRF_COEFFS, igrf_ga, igrf_ha, get_coeff, R🜨
     g, h = igrf_ga[2015], igrf_ha[2015]
     G, H = ([m <= n ? get_coeff(c, n, m) : 0.0 for n in 0:13, m in 0:13] for c in (g, h))
-    earth = (; radius = R🜨, frame = GEO())
+    earth = (; radius = R🜨, frame = GEO)
     packed = SphericalHarmonicModel("IGRF2015", GaussCoefficients(g, h); earth...)
     matrix = SphericalHarmonicModel("IGRF2015", GaussCoefficients(G, H); earth...)
     @test packed.degree == packed.order == 13
@@ -51,9 +51,9 @@ end
     x = r * R🜨 * u"km"
     m = IGRF()
     @test m(uconvert(u"m", x), θ, φ, t) ≈ m(r, θ, φ, t)
-    @test m(x, θ, φ, t; from = GSM()) ≈ m(r, θ, φ, t; from = (GSM(), Spherical()))
+    @test m(x, θ, φ, t; from = GSM) ≈ m(r, θ, φ, t; from = (GSM, Spherical()))
     @test_throws ArgumentError m(x, θ, φ, t; from = Cartesian3())
-    @test m(x, 0u"km", 2x, t; from = GSM()) ≈ m(r, 0.0, 2r, t; from = GSM())
+    @test m(x, 0u"km", 2x, t; from = GSM) ≈ m(r, 0.0, 2r, t; from = GSM)
     a = GeoCotrans.at(m, t)
     @test a(uconvert(u"m", x), θ, φ) ≈ m(r, θ, φ, t)
     @test a([x, 0u"km", 2x]) ≈ m([x, 0u"km", 2x], t)
@@ -136,10 +136,9 @@ end
         gdz_array = [𝐫;; 𝐫]
         @test model(gdz_array, [t, t]; from = GDZ()) ≈ [B_true B_true]
         @test model(gdz_array, t; from = Geodetic()) ≈ [B_true B_true]
-        @test model(gdz_array, t; from = Geodetic) ≈ [B_true B_true]
         # `Geodetic()` implies GEO, whatever the input frame
         @test model(transform(GSM, GEO(𝐫), t), t; to = Geodetic()) ≈ B_true
-        @test_throws ArgumentError model(𝐫, t; to = (GSM(), Geodetic()))
+        @test_throws ArgumentError model(𝐫, t; to = (GSM, Geodetic()))
     end
 
     @testset "(GSM, Cartesian3) input" begin
@@ -151,7 +150,7 @@ end
 
         # Test (GSM, Spherical) input
         rθφ = car2sph(r)
-        in_csys = (GSM(), Spherical())
+        in_csys = (GSM, Spherical())
         @test model(rθφ, t; from = in_csys) == model(rθφ, t; from = in_csys, to = in_csys)
         @test model(rθφ, t; from = in_csys) ≈ car2sph(B_true, r)
     end
@@ -160,7 +159,7 @@ end
         t = DateTime(2020)
         for 𝐫 in (GEO(0.0, 0.0, 1.5), GEO(0.0, 0.0, -1.5))
             rθφ = car2sph(𝐫)
-            @test model(𝐫, t) ≈ sph2car(model(rθφ, t; from = (GEO(), Spherical())), rθφ)
+            @test model(𝐫, t) ≈ sph2car(model(rθφ, t; from = (GEO, Spherical())), rθφ)
         end
     end
 end

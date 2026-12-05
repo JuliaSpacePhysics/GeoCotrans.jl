@@ -27,8 +27,8 @@ function at(model, t, from = nothing)
     f = csys[1]
     m = freeze(model, t)
     mf = native_csys(m)[1]
-    # decided by type so `R` is inferable; equal frame instances (e.g. `GSW`) get an identity matrix
-    R = Base.issingletontype(typeof(f)) && mf === f ? I : rotation(f => mf, t)
+    # decided by type so `R` is inferable
+    R = Base.issingletontype(typeof(f)) && mf === f ? I : rotation(f, mf, t)
     return At(m, csys, R, t)
 end
 
