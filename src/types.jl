@@ -103,26 +103,24 @@ _checked_frame(x) = @something frame(x) throw(ArgumentError("unknown reference f
 # geodetic coordinates are defined on the Earth's ellipsoid, so only in GEO
 _check_csys(f, ::Geodetic) = f isa GEO || throw(ArgumentError("geodetic coordinates are only defined in GEO, not $(repr(f))"))
 _check_csys(f, r) = nothing
-# `(frame, representation)` of a spec, falling back to `default`; geodetic implies GEO
+# `(frame, representation)` of spec `x` (a frame or its name, a representation, or 
+# a `(frame, representation)` tuple), filling what `x` leaves out from `default`
 function _csys(x, (f0, r0) = (nothing, Cartesian3()))
-    r = @something representation(x) r0
-    f = @something frame(x) (r isa Geodetic ? GEO() : f0) _checked_frame(x)
+    f, r = frame(x), representation(x)
+    isnothing(f) && isnothing(r) && _checked_frame(x)
+    r = something(r, r0)
+    f = @something f (r isa Geodetic ? GEO() : f0) _checked_frame(x)
     _check_csys(f, r)
     return f, r
 end
-# a name is a frame, so a runtime name leaves only the frame to `_split`
-_csys(x::Union{Symbol, AbstractString}) = (_checked_frame(x), Cartesian3())
+# a name is a frame, so Cartesian whatever the default; fixing the representation leaves only a runtime frame to `_split`
+_csys(x::Union{Symbol, AbstractString}, default = nothing) = (_checked_frame(x), Cartesian3())
+_csys(::Nothing, (f0, r0) = (nothing, Cartesian3())) = (_checked_frame(f0), r0)
+# untagged positions carry no coordinate system
+_pos_csys(x::CoordinateVector, _) = (frame(x), representation(x))
+_pos_csys(_, default) = default
 # get the coordinate representation
 representation(::Any) = nothing
-representation(s::Symbol) = if s == :spherical
-    Spherical()
-elseif s == :cartesian
-    Cartesian3()
-elseif s == :geodetic
-    Geodetic()
-else
-    nothing
-end
 representation(::AbstractReferenceFrame) = Cartesian3()
 representation(::Type{<:AbstractReferenceFrame}) = Cartesian3()
 representation(r::AbstractRepresentation) = r

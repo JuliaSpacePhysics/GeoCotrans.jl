@@ -52,12 +52,12 @@ end
     m = IGRF()
     @test m(uconvert(u"m", x), θ, φ, t) ≈ m(r, θ, φ, t)
     @test m(x, θ, φ, t; from = GSM()) ≈ m(r, θ, φ, t; from = (GSM(), Spherical()))
-    @test_throws ArgumentError m(x, θ, φ, t; from = :cartesian)
+    @test_throws ArgumentError m(x, θ, φ, t; from = Cartesian3())
     @test m(x, 0u"km", 2x, t; from = GSM()) ≈ m(r, 0.0, 2r, t; from = GSM())
     a = GeoCotrans.at(m, t)
     @test a(uconvert(u"m", x), θ, φ) ≈ m(r, θ, φ, t)
     @test a([x, 0u"km", 2x]) ≈ m([x, 0u"km", 2x], t)
-    @test_throws ArgumentError a(x, θ, φ; from = :cartesian)
+    @test_throws ArgumentError a(x, θ, φ; from = Cartesian3())
 end
 
 @testitem "evalsph is -∇V" begin
@@ -116,8 +116,8 @@ end
     @info @b $model($r, $θ, $φ, $t)
 
     # Cartesian output
-    @test model(r, θ, φ, t; to = :cartesian) ≈ sph2car(B, [r, θ, φ])
-    @test (@b $model($r, $θ, $φ, $t; to = :cartesian)).allocs == 0
+    @test model(r, θ, φ, t; to = Cartesian3()) ≈ sph2car(B, [r, θ, φ])
+    @test (@b $model($r, $θ, $φ, $t; to = Cartesian3())).allocs == 0
 
     @testset "GDZ and Array input" begin
         𝐫 = GDZ(60.39299, 5.32415)

@@ -60,7 +60,7 @@ reference_radius(a::At) = reference_radius(a.model)
 
 @inline function _evaluate(m, 𝐫, t; from = nothing, to = nothing, kw...)
     model_csys = native_csys(m)
-    from_csys = _csys(𝐫, _csys(from, model_csys))
+    from_csys = _pos_csys(𝐫, _csys(from, model_csys))
     to_csys = _csys(to, from_csys)
     return evaluate_model(m, 𝐫, t, from_csys, model_csys, to_csys; kw...)
 end

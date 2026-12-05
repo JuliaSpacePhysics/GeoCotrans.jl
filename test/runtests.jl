@@ -211,8 +211,9 @@ end
     t = DateTime(2001, 1, 1, 2, 3, 4)
     x = [1.0, 2.0, 3.0]
     @test frame(:GSE) === frame("gse") === frame("Gse") === GSE()
-    @test frame(:spherical) === frame("foo") === nothing
+    @test frame("foo") === nothing
     @test transform("gse" => :SM, x, t) ≈ transform(GSE => SM, x, t)
+    @test IGRF()(x, t; from = :GSM) ≈ IGRF()(x, t; from = GSM())  # a name, like a frame, means Cartesian
     @test transform("j2000" => GEI, x, t) ≈ transform(J2000 => GEI, x, t)
     @test_throws "unknown reference frame :gse" transform(:gse => GEO, x, t)
     @test_throws "unknown reference frame :foo" transform(:foo => GEO, [x x], [t, t])

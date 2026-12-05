@@ -1,0 +1,2 @@
+- Representation symbols `:spherical`, `:cartesian`, `:geodetic` are no longer coordinate specs; use `Spherical()`, `Cartesian3()`, `Geodetic()`. Unrecognized specs throw `ArgumentError`.
+- A frame name (`from = :GSM`, `"gsm"`) now means Cartesian components; it previously took the model's representation (spherical for IGRF).
