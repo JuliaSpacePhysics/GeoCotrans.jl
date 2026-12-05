@@ -122,15 +122,13 @@ end
 
 car2gdz(r; kw...) = car2gdz(r...; kw...)
 
-function car2enu(B, r)
-    lat, lon = car2gdz(r)
+# rows: ê, n̂, û at geodetic (lat, lon) [deg]
+function _enu_basis(lat, lon)
     sinφ, cosφ = sincosd(lat)
     sinλ, cosλ = sincosd(lon)
-    # rows: ê, n̂, û
-    M = SA[
+    return SA[
         -sinλ cosλ zero(sinλ)
         -sinφ * cosλ -sinφ * sinλ cosφ
         cosφ * cosλ cosφ * sinλ sinφ
     ]
-    return M * SA[B[1], B[2], B[3]]
 end

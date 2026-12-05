@@ -94,7 +94,10 @@ function evaluate_model(model, pos, t, from, to; scale = nothing, kw...)
     csys = eval_csys(model, from)
     model_pos = transform_position(from..., csys..., pos_scaled, t)
     B = evalmodel(model, csys[2], model_pos, t; kw...)
-    return transform_field(csys..., to..., B, model_pos, t)
+    csys == to && return B
+    B̂ = transform_to(csys[1], to[1], transpose(_basis(csys[2], model_pos)) * SVector{3}(B), t)
+    to[2] isa Cartesian3 && return B̂
+    return _basis(to[2], transform_position(from..., to..., pos_scaled, t)) * SVector{3}(B̂)
 end
 
 eval_csys(model, from) = native_csys(model)
