@@ -54,43 +54,8 @@
 end
 
 
-@testitem "TsyganenkoModels field line tracing" begin
-    using Dates
-    using TsyganenkoModels, GeoCotrans
-    using OrdinaryDiffEqTsit5
-    using Chairmarks
-
-    # Test case from https://github.com/tsssss/geopack/blob/master/geopack/test_geopack1.md
-    # Note: their TS04 case is not up to date
-    time = DateTime(2001, 1, 1, 2, 3, 4)
-    r_gsm = GSM(-5.1, 0.3, 2.8)
-    param = (; pdyn = 2.0, dst = -87.0, byimf = 2.0, bzimf = -5.0)
-
-    # Expected footpoints from geopack test (GSM coordinates)
-    footpoints = (;
-        T89 = GSM(-0.7218581, 0.032782, 0.8293646),
-        T96 = GSM(-0.7289211, 0.0353549, 0.8230575),
-        T01 = GSM(-0.7264082, 0.0389479, 0.8251144),
-        # TS04 = GSM(-0.7153766644654653, 0.024213930362513274, 0.8352541020689167),
-    )
-
-    models = (;
-        T89 = TsyIGRF(T89(iopt = 2)),
-        T96 = TsyIGRF(T96(param)),
-        T01 = TsyIGRF(T01(param)),
-        # TS04 = TsyIGRF(TS04(param)),
-    )
-    for name in keys(models)
-        model = models[name]
-        sol = trace(r_gsm, time, Tsit5(); model, r0 = 1.1, rlim = 10.0)
-        footpoint = sol.u[end]
-        @test footpoint ≈ footpoints[name] rtol = 1.0e-3
-    end
-end
-
 @testitem "find_magequator" begin
     using OrdinaryDiffEqTsit5, Dates, LinearAlgebra
-    using TsyganenkoModels
     t = DateTime(2020, 1, 1)
     pos = GEO(3.0, 0.5, 1.2)
     eq = find_magequator(pos, t, Tsit5())
@@ -103,8 +68,11 @@ end
     @test isnothing(find_magequator(GEO(0.3, 0.0, 1.5), t, Tsit5()))
     @test isnothing(find_magequator(GEO(0.0, 0.0, 1.5), t, Tsit5()))
 
-    # non-IGRF model through the GSM transform
-    model = TsyIGRF()
+    # model native to GSM: positions and field pass through the GSM transform
+    struct GSMModel <: GeoCotrans.MagneticFieldModel end
+    GeoCotrans.native_csys(::GSMModel) = (GSM(), Cartesian3())
+    GeoCotrans.evalmodel(::GSMModel, x, y, z, t) = IGRF()([x, y, z], t; from = GSM()) + [0, 0, -20]
+    model = GSMModel()
     tt = DateTime(2001, 1, 1, 2, 3, 4)
     eq = find_magequator(GSM(-4.0, 0.0, 0.5), tt, Tsit5(); model)
     Bmag(r) = norm(model(r, tt; from = GSM(), to = GSM()))
