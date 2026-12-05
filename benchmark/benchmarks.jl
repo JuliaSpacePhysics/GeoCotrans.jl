@@ -25,10 +25,10 @@ SUITE["transforms"]["batch-component-major"] = @benchmarkable geo2gsm($POS_COMPO
 SUITE["transforms"]["dimensionaldata"] = @benchmarkable geo2gsm($POS_DIMARRAY)
 
 SUITE["igrf"] = BenchmarkGroup()
-SUITE["igrf"]["scalar-spherical"] = @benchmarkable igrf($R_SPH, $T0)
-SUITE["igrf"]["scalar-gdz"] = @benchmarkable igrf($R_GDZ, $T0)
-SUITE["igrf"]["batch-time-major"] = @benchmarkable igrf($POS_TIME_MAJOR, $TIMES; from = (GEO(), Cartesian3()), dim = 1)
-SUITE["igrf"]["batch-component-major"] = @benchmarkable igrf($POS_COMPONENT_MAJOR, $TIMES; from = (GEO(), Cartesian3()), dim = 2)
+SUITE["igrf"]["scalar-spherical"] = @benchmarkable IGRF()($R_SPH, $T0)
+SUITE["igrf"]["scalar-gdz"] = @benchmarkable IGRF()($R_GDZ, $T0)
+SUITE["igrf"]["batch-time-major"] = @benchmarkable IGRF()($POS_TIME_MAJOR, $TIMES; from = (GEO(), Cartesian3()), dim = 1)
+SUITE["igrf"]["batch-component-major"] = @benchmarkable IGRF()($POS_COMPONENT_MAJOR, $TIMES; from = (GEO(), Cartesian3()), dim = 2)
 
 SUITE["mlt"] = BenchmarkGroup()
 SUITE["mlt"]["scalar"] = @benchmarkable get_mlt($GEO_POS, $T0)

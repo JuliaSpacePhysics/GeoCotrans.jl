@@ -40,26 +40,7 @@ const IGRF_COEFFS = let years = IGRF_min_year:5:IGRF_max_year
     TimeVaryingGaussCoefficients(DateTime.(years), [GaussCoefficients(igrf_ga[y], igrf_ha[y]) for y in years])
 end
 
-"""
-    get_igrf_coeffs(time)
-
-Get IGRF-14 coefficients for a given time.
-
-Similar to [IRBEM](https://github.com/PRBEM/IRBEM/blob/main/source/igrf_coef.f) implementation,
-but with higher precision (IRBEM uses `year` as the time unit).
-"""
-function get_igrf_coeffs(time)
-    c = IGRF_COEFFS(time)
-    return c.g, c.h
-end
-
 @inline function _get_igrf_dipole_coeffs(time)
     c = IGRF_COEFFS(time)
     return c.g[2], c.g[3], c.h[3]
-end
-
-function get_igrf_coeffs!(g, h, time)
-    c = IGRF_COEFFS(time)
-    g .= c.g
-    return h .= c.h
 end

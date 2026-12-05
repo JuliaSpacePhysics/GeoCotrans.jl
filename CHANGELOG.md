@@ -9,6 +9,7 @@
 ### Removed
 
 - **Breaking**: the `GeoCotrans.FieldLineTracing` submodule; `trace` and `find_magequator` live in `GeoCotrans`.
+- **Breaking**: `igrf`, `igrf_B`, `get_igrf_coeffs` and `get_igrf_coeffs!`; use `IGRF(; degree)(r, θ, φ, t)`, and `GeoCotrans.freeze(IGRF(), t).coeffs` for the coefficients.
 
 ## [0.3.9] - 2026-11-06
 

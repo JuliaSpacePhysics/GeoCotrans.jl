@@ -130,11 +130,3 @@ function car2enu(B, r)
     ]
     return M * SA[B[1], B[2], B[3]]
 end
-
-# spherical `B` at geodetic latitude `lat` [deg] and colatitude `θ` to (east, north, up)
-function sph2enu(Br, Bθ, Bφ, lat, θ)
-    # ψ: geodetic minus geocentric latitude
-    sinψ = sind(lat) * sin(θ) - cosd(lat) * cos(θ)
-    cosψ = cosd(lat) * sin(θ) + sind(lat) * cos(θ)
-    return SA[Bφ, -sinψ * Br - cosψ * Bθ, cosψ * Br - sinψ * Bθ]
-end

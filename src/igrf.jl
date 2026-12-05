@@ -1,28 +1,6 @@
 export IGRF
-export get_igrf_coeffs, get_igrf_coeffs!
-export igrf, igrf_B
 
 include("igrf_coef.jl")
-
-"""
-    igrf_B(r, θ, φ, t; max_degree=IGRF_degree) -> [Br, Bθ, Bφ]
-
-Calculate IGRF model components in geocentric coordinates `(r [Re], θ [rad], φ [rad])`
-at time `t`, where `r` is the radius, `θ` the colatitude, and `φ` the longitude.
-"""
-function igrf_B(r, θ, φ, t; max_degree = nothing)
-    max_degree = something(max_degree, IGRF_degree)
-    return evalsph(IGRF_COEFFS(t), r, θ, φ, max_degree)
-end
-
-igrf_Bd(r, θ, φ, t; kw...) = igrf_B(r, deg2rad(θ), deg2rad(φ), t; kw...)
-
-# Faster evaluation for geodetic coordinates
-function igrf_Benu(𝐫, t)
-    gdlat, gdlon, alt = 𝐫
-    r, θ, φ = gdz2sph(gdlat, gdlon, alt)
-    return sph2enu(igrf_B(r, θ, φ, t)..., gdlat, θ)
-end
 
 """
     IGRF(; degree = 13, order = degree) -> SphericalHarmonicModel
@@ -54,6 +32,3 @@ m(rand(3, 6), Date.(2015:2020); from = GSM())   # 3×6 matrix, one time per colu
 """
 IGRF(; degree = IGRF_degree, order = degree) =
     SphericalHarmonicModel("IGRF-14", IGRF_COEFFS; radius = R🜨, frame = GEO(), degree, order)
-
-"""Alias for `IGRF()(args...; kw...)`; see [`IGRF`](@ref)."""
-igrf(args...; kw...) = IGRF()(args...; kw...)

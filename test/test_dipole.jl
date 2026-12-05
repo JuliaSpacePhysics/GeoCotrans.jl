@@ -4,7 +4,7 @@
 
     # Test with known IGRF coefficients from a specific date
     t = DateTime(2015)
-    g, h = get_igrf_coeffs(t)
+    (; g, h) = GeoCotrans.freeze(IGRF(), t).coeffs
 
     result = get_dipole_terms(g, h)
 
@@ -18,8 +18,8 @@
 
     # Test with a different epoch to ensure consistency
     t2 = Date(2010)
-    g2, h2 = get_igrf_coeffs(t2)
-    result2 = get_dipole_terms(g2, h2)
+    c2 = GeoCotrans.freeze(IGRF(), t2).coeffs
+    result2 = get_dipole_terms(c2.g, c2.h)
     # Dipole parameters should be similar across nearby epochs
     @test 29800 < result2.b0 < 30000
 

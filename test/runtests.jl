@@ -72,7 +72,7 @@ end
     @test gse2gsm(daT, t; dim = Ti) ≈ permutedims(gse2gsm(da, t; dim = Ti))
 
     @testset "model evaluation for DimArray" begin
-        @test_nowarn igrf(gsm_da; from = (GSM(), Cartesian3()), scale = 1 / 6371.2)
+        @test_nowarn IGRF()(gsm_da; from = (GSM(), Cartesian3()), scale = 1 / 6371.2)
     end
 end
 
@@ -94,7 +94,7 @@ end
 
 @testitem "geo2mag" begin
     using Dates
-    using GeoCotrans: calc_dipole_geo, calc_dipole_angle, get_igrf_coeffs
+    using GeoCotrans: calc_dipole_geo, calc_dipole_angle
 
     t = DateTime(2001, 1, 1, 2, 3, 4)
 
