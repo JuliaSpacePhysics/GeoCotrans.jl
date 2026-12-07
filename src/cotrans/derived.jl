@@ -5,19 +5,20 @@ _depth(f::AbstractBasis) = _depth(parent_frame(f)) + 1
 
 _wide(x) = x * 1.0
 
-function rotation(a::AbstractBasis, b::AbstractBasis, t)
-    a == b && return one(SMatrix{3, 3, Float64})
+# stops `Frame` pairs with no path from recursing via the method below
+rotation(a::Frame, b::Frame, t) = throw(MethodError(rotation, (a, b, t)))
+rotation(a::AbstractBasis, b::AbstractBasis, t) = _rotate(a, b, one(SMatrix{3, 3, Float64}), t)
+
+# Apply `rotation(a, b, t)` to `x`
+@inline _rotate(a::Frame, b::Frame, x, t) = a === b ? x : rotation(a, b, t) * x
+function _rotate(a::AbstractBasis, b::AbstractBasis, x, t)
+    a == b && return x
     da, db = _depth(a), _depth(b)
-    if da > db
-        pa, Ra = parent_frame(a), transpose(rotation_from_parent(a, t))
-        return pa == b ? Ra : rotation(pa, b, t) * Ra
+    return if da > db
+        _rotate(parent_frame(a), b, transpose(rotation_from_parent(a, t)) * x, t)
     elseif db > da
-        pb, Rb = parent_frame(b), rotation_from_parent(b, t)
-        return a == pb ? Rb : Rb * rotation(a, pb, t)
+        rotation_from_parent(b, t) * _rotate(a, parent_frame(b), x, t)
     else
-        da == 0 && throw(MethodError(rotation, (a, b, t)))
-        pa, pb = parent_frame(a), parent_frame(b)
-        Ra, Rb = transpose(rotation_from_parent(a, t)), rotation_from_parent(b, t)
-        return pa == pb ? Rb * Ra : Rb * rotation(pa, pb, t) * Ra
+        rotation_from_parent(b, t) * _rotate(parent_frame(a), parent_frame(b), transpose(rotation_from_parent(a, t)) * x, t)
     end
 end
