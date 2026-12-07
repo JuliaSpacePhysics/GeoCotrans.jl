@@ -20,6 +20,7 @@ end
     @test isequal(GSW([NaN, 0.0, 0.0]), GSW([NaN, 0.0, 0.0]))
     @test representation(GEO) == Cartesian3
     @test repr((GEO, Spherical)) == "(GEO, Spherical)"
+    @test repr(GSW([-400.0, 0.0, 0.0])) == "GSW([-400.0, 0.0, 0.0])"
 
     # points carry frame and representation but are not vectors
     g = GeodeticPoint(; lon = 60, lat = 0, alt = 5)
@@ -37,6 +38,7 @@ end
     # operations commuting with rotations keep the frame; component-wise ones and linear maps drop it
     @test 2v - GEO(1, 1, 1) === GEO(1, 3, 5)
     @test GEO(1, 0, 0) × GEO(0, 1, 0) === GEO(0, 0, 1)
+    @test startswith(repr("text/plain", v), "3-element FrameVector in GEO (Int64):")
     @test v .* 2 isa SVector && rotation(GEO => GSM, DateTime(2020)) * v isa SVector
     # tagged operands must share the frame; untagged ones compare by components
     @test_throws ArgumentError v + GSM(1, 2, 3)

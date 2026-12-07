@@ -9,6 +9,7 @@ struct GSW{T} <: AbstractReferenceFrame
 end
 
 GSW(v) = GSW(SVector{3}(v))
+Base.show(io::IO, gsw::GSW) = print(io, "GSW(", gsw.v, ")")
 
 # by value so frames built from Int, Float64 or -0.0 parameters are the same frame
 _frame_key(f::GSW) = (GSW, f.v)
