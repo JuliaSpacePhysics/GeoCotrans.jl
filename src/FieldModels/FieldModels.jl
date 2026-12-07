@@ -97,9 +97,13 @@ function evaluate_model(model, pos, t, from, to; scale = nothing, kw...)
     model_pos = transform_position(from..., csys..., pos_scaled, t)
     B = evalmodel(model, csys[2], model_pos, t; kw...)
     csys == to && return B
-    B̂ = transform_to(csys[1], to[1], transpose(_basis(csys[2], model_pos)) * SVector{3}(B), t)
-    to[2] === Cartesian3 && return B̂
-    return _basis(to[2], transform_position(from..., to..., pos_scaled, t)) * SVector{3}(B̂)
+    return _rotate(_local_frame(csys..., model_pos), _field_frame(from, to, pos_scaled, t), SVector{3}(B), t)
+end
+
+# frame of field components in `to` at position `𝐫`, given in `from`
+@inline function _field_frame(from, to, 𝐫, t)
+    to[2] === Cartesian3 && return to[1]
+    return _local_frame(to..., transform_position(from..., to..., 𝐫, t))
 end
 
 eval_csys(model, from) = native_csys(model)
