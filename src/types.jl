@@ -14,6 +14,15 @@ const Geodetic = Representation{:Geodetic}()
 
 Base.show(io::IO, ::Frame{S}) where {S} = print(io, S)
 Base.show(io::IO, ::Representation{S}) where {S} = print(io, S)
+# Parametrized frames opt into value equality/hashing by defining `_frame_key(f)` as a tuple of `(Type, fields...)`.
+_frame_key(::AbstractReferenceFrame) = nothing
+Base.:(==)(a::AbstractReferenceFrame, b::AbstractReferenceFrame) =
+    (ka = _frame_key(a); isnothing(ka) ? a === b : ka == _frame_key(b))
+Base.isequal(a::AbstractReferenceFrame, b::AbstractReferenceFrame) =
+    (ka = _frame_key(a); isnothing(ka) ? a === b : isequal(ka, _frame_key(b)))
+Base.hash(f::AbstractReferenceFrame, h::UInt) =
+    (k = _frame_key(f); isnothing(k) ? invoke(hash, Tuple{Any, UInt}, f, h) : hash(k, h))
+Base.isapprox(a::AbstractReferenceFrame, b::AbstractReferenceFrame; kw...) = a == b
 
 """
     FrameVector(frame, x, y, z)
@@ -41,9 +50,12 @@ Base.@propagate_inbounds function Base.getindex(v::FrameVector, i::Int)
 end
 _svec(v::FrameVector) = SVector(v.x, v.y, v.z)
 
-_check_frame_match(expected, got) =
-    expected == got || throw(ArgumentError("frame mismatch: expected $(repr(expected)), got $(repr(got))"))
-_same_frame(a::FrameVector, b::FrameVector) = (_check_frame_match(a.frame, b.frame); a.frame)
+_check_frame_match(expected, got) = expected == got || _throw_frame_mismatch(expected, got)
+@noinline _throw_frame_mismatch(expected, got) =
+    throw(ArgumentError("frame mismatch: expected $(repr(expected)), got $(repr(got))"))
+_same_frame(a::FrameVector, b::FrameVector) = a.frame == b.frame ? a.frame : _throw_same_frame(a.frame, b.frame)
+@noinline _throw_same_frame(fa, fb) =
+    throw(ArgumentError("frame mismatch: $(repr(fa)) vs $(repr(fb)); align with `transform(frame(a), b, t)`"))
 
 Base.:+(a::FrameVector, b::FrameVector) = FrameVector(_same_frame(a, b), _svec(a) + _svec(b))
 Base.:-(a::FrameVector, b::FrameVector) = FrameVector(_same_frame(a, b), _svec(a) - _svec(b))
@@ -58,7 +70,7 @@ LinearAlgebra.normalize(v::FrameVector) = FrameVector(v.frame, normalize(_svec(v
 # `isequal` must agree with `hash`, which (as for any `AbstractArray`) ignores the frame
 Base.:(==)(a::FrameVector, b::FrameVector) = a.frame == b.frame && _svec(a) == _svec(b)
 Base.isequal(a::FrameVector, b::FrameVector) = isequal(a.frame, b.frame) && isequal(_svec(a), _svec(b))
-Base.isapprox(a::FrameVector, b::FrameVector; kw...) = a.frame == b.frame && isapprox(_svec(a), _svec(b); kw...)
+Base.isapprox(a::FrameVector, b::FrameVector; kw...) = isapprox(a.frame, b.frame) && isapprox(_svec(a), _svec(b); kw...)
 
 """
     SphericalPoint(frame, r, θ, φ)
@@ -92,7 +104,7 @@ Base.:(==)(a::AbstractPoint, b::AbstractPoint) =
     frame(a) == frame(b) && representation(a) == representation(b) && Tuple(a) == Tuple(b)
 Base.hash(p::AbstractPoint, h::UInt) = hash(Tuple(p), hash(frame(p), hash(representation(p), h)))
 Base.isapprox(a::AbstractPoint, b::AbstractPoint; kw...) =
-    frame(a) == frame(b) && representation(a) == representation(b) && isapprox(SVector(Tuple(a)), SVector(Tuple(b)); kw...)
+    isapprox(frame(a), frame(b)) && representation(a) == representation(b) && isapprox(SVector(Tuple(a)), SVector(Tuple(b)); kw...)
 
 const _Tagged = Union{FrameVector, AbstractPoint}
 

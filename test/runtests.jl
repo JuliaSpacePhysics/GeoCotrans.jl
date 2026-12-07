@@ -17,6 +17,7 @@ end
 
     @test framename(GEO) === :GEO
     @test framename(GSW([-400.0, 0.0, 0.0])) === :GSW
+    @test isequal(GSW([NaN, 0.0, 0.0]), GSW([NaN, 0.0, 0.0]))
     @test representation(GEO) == Cartesian3
     @test repr((GEO, Spherical)) == "(GEO, Spherical)"
 
@@ -276,6 +277,7 @@ end
     gsw_frame = GSW([-400.0, -40.0, 0.0])
     v_gsw = transform(gsw_frame, gsm, t)
     @test v_gsw isa FrameVector{typeof(gsw_frame)}
+    @test gsw_frame(1, 2, 3) + GSW([-400, -40, 0])(1, 2, 3) == gsw_frame(2, 4, 6)
     @test transform(GSM, v_gsw, t) ≈ gsm
     @test_throws ArgumentError transform(GSW([-500.0, 0.0, 0.0]) => GSM, v_gsw, t)
     @test rotation(gsw_frame => gsw_frame, nothing) == I
