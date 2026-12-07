@@ -24,6 +24,7 @@ For batched inputs and time arguments, see the [`GeoCotrans`](@ref) conventions.
 function transform end
 
 include("rotations.jl")
+include("derived.jl")
 include("gsw.jl")
 include("representations.jl")
 
