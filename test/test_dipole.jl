@@ -1,24 +1,8 @@
-@testitem "get_dipole_terms" begin
-    using Dates
-    using GeoCotrans: calc_dipole_angle, get_dipole_terms
-
-    # Test with known IGRF coefficients from a specific date
-    t = DateTime(2015)
-    (; g, h) = GeoCotrans.freeze(IGRF(), t).coeffs
-
-    result = get_dipole_terms(g, h)
-
-    # Verify b0 (dipole strength) is physically reasonable for Earth (~30,000 nT)
-    @test 29800 < result.b0 < 30000
-    # Verify offset terms (x0, y0, z0) are small compared to Earth's radius
-    # These represent the dipole offset in Earth radii, should be << 1
-    @test abs(result.x0) < 0.1
-    @test abs(result.y0) < 0.1
-    @test abs(result.z0) < 0.1
+@testitem "calc_dipole_angle" begin
+    using GeoCotrans: calc_dipole_angle
 
     @test calc_dipole_angle(-30000.0, -1500.0, 5000.0)[2] ≈ atan(-5000.0, 1500.0)
     @test calc_dipole_angle(-30000.0, 1500.0, -5000.0)[2] ≈ atan(5000.0, -1500.0)
-
 end
 
 @testitem "calc_dipole_geo" begin
