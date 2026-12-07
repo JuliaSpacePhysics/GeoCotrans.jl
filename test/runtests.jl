@@ -173,6 +173,7 @@ end
     # identity
     @test rotation(GEI => GEI, t) == I
     @test rotation(GSM => GSM, t) == I
+    @test_throws "no method matching rotation" rotation(GeoCotrans.Frame{:FOO}() => GEO, t)
 
     frames = (GEI, GEO, GSM, GSE, MAG, SM, J2000)
     for F1 in frames, F2 in frames
@@ -277,6 +278,7 @@ end
     @test v_gsw isa FrameVector{typeof(gsw_frame)}
     @test transform(GSM, v_gsw, t) ≈ gsm
     @test_throws ArgumentError transform(GSW([-500.0, 0.0, 0.0]) => GSM, v_gsw, t)
+    @test rotation(gsw_frame => gsw_frame, nothing) == I
 
     # non-Cartesian representations are converted first
     g = GeodeticPoint(60.0, 5.0, 100.0)
