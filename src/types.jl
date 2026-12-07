@@ -52,6 +52,8 @@ Base.@propagate_inbounds function Base.getindex(v::FrameVector, i::Int)
     return i == 1 ? v.x : i == 2 ? v.y : v.z
 end
 _svec(v::FrameVector) = SVector(v.x, v.y, v.z)
+# the type alone hides a frame's parameters (`GSW(v)`, `ENUBasis(lat, lon)`)
+Base.summary(io::IO, v::FrameVector) = print(io, "3-element FrameVector in ", v.frame, " (", eltype(v), ")")
 
 _check_frame_match(expected, got) = expected == got || _throw_frame_mismatch(expected, got)
 @noinline _throw_frame_mismatch(expected, got) =
