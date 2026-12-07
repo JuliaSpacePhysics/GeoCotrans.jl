@@ -2,8 +2,8 @@
     MagneticFieldModel
 
 Supertype of field models, called as `model(𝐫, t; from, to)` and summed with `+`.
-A subtype defines [`native_csys`](@ref)`(m)` and `evalmodel(m, x₁, x₂, x₃, t)`, the field in that coordinate system's
-components at a position in it; optionally [`freeze`](@ref)`(m, t)`.
+Single-position calls return a [`FrameVector`](@ref) in the output basis.
+Subtypes define [`native_csys`](@ref)`(m)` and `evalmodel(m, x₁, x₂, x₃, t)`, and optionally [`freeze`](@ref)`(m, t)`.
 """
 abstract type MagneticFieldModel end
 
@@ -61,12 +61,13 @@ reference_radius(a::At) = reference_radius(a.model)
 
 @inline (m::MagneticFieldModel)(𝐫, t = nothing; kw...) = _evaluate(m, 𝐫, t; kw...)
 
-@inline function _evaluate(m, 𝐫, t; from = nothing, to = nothing, kw...)
-    model_csys = native_csys(m)
-    from_csys = _pos_csys(𝐫, _csys(from, model_csys))
+@inline function _evaluate(m, 𝐫, t; from = nothing, to = nothing, scale = nothing, kw...)
+    from_csys = _pos_csys(𝐫, _csys(from, native_csys(m)))
     _require_frame(from_csys[1])
     to_csys = _csys(to, from_csys)
-    return evaluate_model(m, 𝐫, t, from_csys, to_csys; kw...)
+    pos = isnothing(scale) ? 𝐫 : _scale_pos(from_csys[2], 𝐫, scale)
+    out = to_csys[2] === Cartesian3 ? to_csys[1] : _local_frame(to_csys..., transform_position(from_csys..., to_csys..., pos, t))
+    return FrameVector(out, evaluate_model(m, pos, t, from_csys, out; kw...))
 end
 
 @inline (m::MagneticFieldModel)(x, y, z, t = nothing; kw...) = _evaluate(m, x, y, z, t; kw...)
@@ -90,20 +91,12 @@ end
 _scale_pos(::Representation{:Spherical}, pos, s) = (c = _components(pos); SA[c[1] * s, c[2], c[3]])
 _scale_pos(::Representation{:Cartesian3}, pos, s) = SA[pos[1] * s, pos[2] * s, pos[3] * s]
 
-# Evaluate a model with automatic coordinate transformation
-function evaluate_model(model, pos, t, from, to; scale = nothing, kw...)
-    pos_scaled = isnothing(scale) ? pos : _scale_pos(from[2], pos, scale)
+# Field at `pos` (given in `from`) as components in frame `out`
+function evaluate_model(model, pos, t, from, out; kw...)
     csys = eval_csys(model, from)
-    model_pos = transform_position(from..., csys..., pos_scaled, t)
+    model_pos = transform_position(from..., csys..., pos, t)
     B = evalmodel(model, csys[2], model_pos, t; kw...)
-    csys == to && return B
-    return _rotate(_local_frame(csys..., model_pos), _field_frame(from, to, pos_scaled, t), SVector{3}(B), t)
-end
-
-# frame of field components in `to` at position `𝐫`, given in `from`
-@inline function _field_frame(from, to, 𝐫, t)
-    to[2] === Cartesian3 && return to[1]
-    return _local_frame(to..., transform_position(from..., to..., 𝐫, t))
+    return _rotate(_local_frame(csys..., model_pos), out, SVector{3}(B), t)
 end
 
 eval_csys(model, from) = native_csys(model)
@@ -119,5 +112,5 @@ _terms(m::FieldSum) = m.models
 _terms(m) = (m,)
 native_csys(m::FieldSum) = native_csys(first(m.models))
 freeze(m::FieldSum, t) = FieldSum(map(x -> at(x, t, native_csys(m)[1]), m.models))
-evaluate_model(m::FieldSum, pos, t, from, to; kw...) = mapreduce(x -> evaluate_model(x, pos, t, from, to; kw...), +, m.models)
+evaluate_model(m::FieldSum, pos, t, from, out; kw...) = mapreduce(x -> evaluate_model(x, pos, t, from, out; kw...), +, m.models)
 Base.show(io::IO, m::FieldSum) = join(io, m.models, " + ")

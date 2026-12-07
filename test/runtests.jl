@@ -305,8 +305,15 @@ end
     m = IGRF()
     enu = ENUBasis(g)
     B_enu, B_gsm = m(g, t), m(g, t; to = GSM)
-    @test transform(GSM, enu(B_enu), t) ≈ GSM(B_gsm)
-    @test m(g, t; to = enu) ≈ B_enu
+    @test B_enu isa FrameVector{<:ENUBasis} && B_gsm isa FrameVector{Frame{:GSM}}
+    @test transform(GSM, B_enu, t) ≈ B_gsm
+    @test transform(enu => GSM, B_enu, t) ≈ B_gsm
+    B_rt = m(GSM(g_gsm), t; to = Geodetic)
+    @test B_enu ≈ B_rt
+    @test_throws "transform" B_enu - B_rt
+    @test isapprox(B_enu - m(GSM(g_gsm), t; to = enu), zeros(3); atol = 1.0e-5)
+    @test B_enu ≈ m(g_gsm .* GeoCotrans.R🜨, t; from = GSM, to = Geodetic, scale = 1 / GeoCotrans.R🜨)
+    @test transform(GSM, m(g_gsm, t; from = GSM, to = (GSE, Spherical)), t) ≈ m(GSM(g_gsm), t)
     s_geo = SphericalPoint(GEO, 1.5, 0.5, -0.5)
     @test transform(SphericalBasis(s_geo) => GSM, m(s_geo, t), t) ≈ m(s_geo, t; to = GSM)
     @test SphericalBasis(GEO(s_geo)) ≈ SphericalBasis(s_geo) && SphericalBasis(g) ≈ SphericalBasis(GEO(g))
@@ -319,8 +326,8 @@ end
     @test (@inferred rotation(SphericalBasis(gsw_frame, 0.5f0, 1.0f0) => SphericalBasis(gsw_frame, 0.7f0, 1.2f0), nothing)) ≈
         rotation(SphericalBasis(GEO, 0.5f0, 1.0f0) => SphericalBasis(GEO, 0.7f0, 1.2f0), nothing)
     @test_throws ArgumentError transform(enu, g, t)
-    @test_throws ArgumentError m(enu(B_enu), t)
-    @test_throws ArgumentError get_mlt(enu(B_enu), t)
+    @test_throws ArgumentError m(B_enu, t)
+    @test_throws ArgumentError get_mlt(B_enu, t)
 
     tagged = only(transform(GSM, [g], t))
     @test tagged isa FrameVector{Frame{:GSM}} && tagged ≈ GSM(g_gsm)
