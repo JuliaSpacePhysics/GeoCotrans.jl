@@ -97,6 +97,7 @@ _tagged(::Frame{:GEO}, ::Representation{:Geodetic}, x) = GeodeticPoint(x[1], x[2
 # per-sample map of components from `(f0, r0)` to `(f1, r1)` at time `t`
 @inline _converter(p::Pair, t) = _converter(_csys(p.first), _csys(p.second), t)
 @inline function _converter((f0, r0), (f1, r1), t)
+    # non-Cartesian representations are positions, so neither endpoint may be a vector-only basis
     (r0 !== Cartesian3 || r1 !== Cartesian3) && (_require_frame(f0); _require_frame(f1))
     R = rotation(f0, f1, t)
     return x -> from_cartesian(r1, R * to_cartesian(r0, x))

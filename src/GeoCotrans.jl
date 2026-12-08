@@ -49,7 +49,6 @@ Requires an OrdinaryDiffEq solver package to be loaded (e.g. `using OrdinaryDiff
 """
 module GeoCotrans
 using Dates
-using Dates: AbstractTime
 using LinearAlgebra
 using StaticArrays
 using TimeseriesUtilities: mapsamples, rebuild, resolve_dim, times, unwrap
@@ -77,7 +76,6 @@ include("igrf.jl")
 include("dipole.jl")
 include("sun.jl")
 include("cotrans/cotrans.jl")
-include("FieldModels/transform.jl")
 
 include("mlt.jl")
 include("trace.jl")
