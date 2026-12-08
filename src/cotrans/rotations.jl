@@ -7,9 +7,8 @@
 @inline _R2(α) = _R2(sincos(α)...)
 @inline _R3(α) = _R3(sincos(α)...)
 
-# GEI → GEO: T1 = <θ, Z> with Greenwich sidereal time θ (radians), or derived from a time.
-@inline rotation(::Frame{:GEI}, ::Frame{:GEO}, gst) = _R3(gst)
-rotation(::Frame{:GEI}, ::Frame{:GEO}, time::AbstractTime) = rotation(GEI, GEO, gmst(time))
+# GEI → GEO: T1 = <θ, Z> with Greenwich sidereal time θ.
+rotation(::Frame{:GEI}, ::Frame{:GEO}, time) = _R3(gmst(time))
 
 # GEI → GSM: rows are the GSM axes in GEI, as in IRBEM
 # https://github.com/PRBEM/IRBEM/blob/e7cecb00caf97bb6357f063d2ba1aa76d71a3705/source/init_nouveau.f#L438
