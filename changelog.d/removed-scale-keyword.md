@@ -1,0 +1,1 @@
+- Field-model keyword `scale` is removed; scale positions to Earth radii before the call: `m(r; scale = 1 / 6371.2)` → `m(r ./ 6371.2)`.

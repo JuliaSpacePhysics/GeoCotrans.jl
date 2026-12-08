@@ -89,7 +89,7 @@ end
     @test gse2gsm(daT, t; dim = Ti) ≈ permutedims(gse2gsm(da, t; dim = Ti))
 
     @testset "model evaluation for DimArray" begin
-        @test_nowarn IGRF()(gsm_da; from = (GSM, Cartesian3), scale = 1 / 6371.2)
+        @test_nowarn IGRF()(gsm_da ./ GeoCotrans.R🜨; from = (GSM, Cartesian3))
     end
 end
 
@@ -204,7 +204,7 @@ end
     A = [3.0 4.0; 0.0 0.5; 1.0 1.5]
     expected = hcat((IGRF()(p, t; from = GSM) for p in eachcol(A))...)
     @test a(A; dim = 2) ≈ expected
-    @test_throws DimensionMismatch a(ones(4, 2); dim = 2, scale = 1)
+    @test_throws DimensionMismatch a(ones(4, 2); dim = 2)
     @test a(permutedims(A); dim = 1) ≈ permutedims(expected)
     @test IGRF()([GSM(c) for c in eachcol(A)], t) ≈ eachcol(expected)
 end
@@ -316,7 +316,6 @@ end
     @test B_enu ≈ B_rt
     @test_throws "transform" B_enu - B_rt
     @test isapprox(B_enu - m(GSM(g_gsm), t; to = enu), zeros(3); atol = 1.0e-5)
-    @test B_enu ≈ m(g_gsm .* GeoCotrans.R🜨, t; from = GSM, to = Geodetic, scale = 1 / GeoCotrans.R🜨)
     @test transform(GSM, m(g_gsm, t; from = GSM, to = (GSE, Spherical)), t) ≈ m(GSM(g_gsm), t)
     s_geo = SphericalPoint(GEO, 1.5, 0.5, -0.5)
     @test transform(SphericalBasis(s_geo) => GSM, m(s_geo, t), t) ≈ m(s_geo, t; to = GSM)

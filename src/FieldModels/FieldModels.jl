@@ -65,12 +65,11 @@ reference_radius(a::At) = reference_radius(a.model)
 
 @inline (m::MagneticFieldModel)(𝐫, t = nothing; kw...) = _evaluate(m, 𝐫, t; kw...)
 
-@inline function _evaluate(m, 𝐫, t; from = nothing, to = nothing, scale = nothing, kw...)
+@inline function _evaluate(m, 𝐫, t; from = nothing, to = nothing, kw...)
     from_csys = _pos_csys(𝐫, from, _model_csys(m))
     _require_frame(from_csys[1])
     to_csys = _csys(to, from_csys)
-    𝐫 = _sample(𝐫)
-    pos = isnothing(scale) ? 𝐫 : _scale_pos(from_csys[2], 𝐫, scale)
+    pos = _sample(𝐫)
     out = to_csys[2] === Cartesian3 ? to_csys[1] : _local_frame(to_csys..., transform_position(from_csys..., to_csys..., pos, t))
     return FrameVector(out, evaluate_model(m, pos, t, from_csys, out; kw...))
 end
@@ -90,9 +89,6 @@ _components(𝐫) = 𝐫
         v -> a(v; from, kw...)
     end
 end
-
-_scale_pos(::Representation{:Spherical}, pos, s) = (c = _components(pos); SA[c[1] * s, c[2], c[3]])
-_scale_pos(::Representation{:Cartesian3}, pos, s) = SA[pos[1] * s, pos[2] * s, pos[3] * s]
 
 # Field at `pos` (given in `from`) as components in frame `out`
 function evaluate_model(model, pos, t, from, out; kw...)
