@@ -58,10 +58,10 @@ export FrameVector, SphericalPoint, GeodeticPoint
 export get_mlt
 export trace, find_magequator
 VERSION >= v"1.11" && eval(Meta.parse("""
-    public Frame, AbstractBasis, AbstractReferenceFrame, AbstractPoint, ENUBasis, SphericalBasis,
+    public Frame, Representation, AbstractBasis, AbstractReferenceFrame, AbstractPoint, ENUBasis, SphericalBasis,
         frame, framename, representation, gdz2sph, gdz2car, car2gdz,
         MagneticFieldModel, at, freeze, evalmodel, reference_radius, dipole_tilt,
-        SphericalHarmonicModel, GaussCoefficients
+        SphericalHarmonicModel, GaussCoefficients, TimeVaryingGaussCoefficients
 """))
 
 include("info.jl")

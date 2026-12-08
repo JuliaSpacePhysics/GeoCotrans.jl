@@ -8,6 +8,12 @@ and optionally [`representation`](@ref)`(m)` (default `Cartesian3`) and [`freeze
 """
 abstract type MagneticFieldModel end
 
+"""
+    evalmodel(model, x₁, x₂, x₃, t) -> 3-vector
+
+Evaluate `model` at position `(x₁, x₂, x₃)` in `(frame(model), representation(model))` at time `t`,
+returning the magnetic field components in that coordinate system's local basis.
+"""
 function evalmodel end
 
 representation(::MagneticFieldModel) = Cartesian3

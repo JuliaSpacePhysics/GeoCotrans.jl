@@ -1,6 +1,8 @@
 abstract type AbstractBasis end
 abstract type AbstractReferenceFrame <: AbstractBasis end
 abstract type AbstractRepresentation end
+
+"Supertype of non-Cartesian tagged positions"
 abstract type AbstractPoint end
 
 "Named singleton reference frame (e.g. `GEO = Frame{:GEO}()`, `GSM = Frame{:GSM}()`)."
@@ -10,7 +12,11 @@ struct Frame{S} <: AbstractReferenceFrame end
 struct Representation{S} <: AbstractRepresentation end
 
 const Cartesian3 = Representation{:Cartesian3}()
+
+"Spherical `(r, θ colatitude [rad], φ east longitude [rad])` coordinate representation."
 const Spherical = Representation{:Spherical}()
+
+"Geodetic `(lat [deg], lon [deg], alt [km])` coordinate representation in `GEO` on WGS84."
 const Geodetic = Representation{:Geodetic}()
 
 Base.show(io::IO, ::Frame{S}) where {S} = print(io, S)
@@ -72,7 +78,6 @@ LinearAlgebra.dot(a::FrameVector, b::FrameVector) = (_same_frame(a, b); dot(_sve
 LinearAlgebra.cross(a::FrameVector, b::FrameVector) = FrameVector(_same_frame(a, b), cross(_svec(a), _svec(b)))
 LinearAlgebra.normalize(v::FrameVector) = FrameVector(v.frame, normalize(_svec(v)))
 
-# `isequal` must agree with `hash`, which (as for any `AbstractArray`) ignores the frame
 Base.:(==)(a::FrameVector, b::FrameVector) = a.frame == b.frame && _svec(a) == _svec(b)
 Base.isequal(a::FrameVector, b::FrameVector) = isequal(a.frame, b.frame) && isequal(_svec(a), _svec(b))
 Base.isapprox(a::FrameVector, b::FrameVector; kw...) = isapprox(a.frame, b.frame) && isapprox(_svec(a), _svec(b); kw...)
@@ -150,7 +155,12 @@ end
 
 description(::Frame{S}) where {S} = FrameDescriptions[S]
 
-# get the reference frame
+"""
+    frame(x) :: AbstractBasis or Nothing
+
+Reference frame or basis of coordinate, model, or spec `x`, or look up a frame by name (e.g. `frame("gse") === GSE`, case-insensitive).
+Returns `nothing` for untagged values or unknown names.
+"""
 frame(::Any) = nothing
 frame(v::FrameVector) = v.frame
 frame(s::SphericalPoint) = s.frame
@@ -209,7 +219,11 @@ end
 _csys(x, default = (nothing, Cartesian3)) = _merge_csys(x, (nothing, nothing), default)
 _pos_csys(x::_Tagged, from = nothing, _ = nothing) = _merge_csys(from, (frame(x), representation(x)))
 _pos_csys(_, from, default) = _csys(from, default)
-# get the coordinate representation
+"""
+    representation(x) :: AbstractRepresentation or Nothing
+
+Coordinate representation (`Cartesian3`, `Spherical`, `Geodetic`) of coordinate, model, or spec `x`, or `nothing` if untagged.
+"""
 representation(::Any) = nothing
 representation(::AbstractBasis) = Cartesian3
 representation(r::AbstractRepresentation) = r

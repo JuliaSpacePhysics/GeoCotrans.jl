@@ -20,7 +20,7 @@ model = IGRF()
 B_gsm = model(x_gsm, times; dim = 2, from = GSM) # nT
 
 using TsyganenkoModels
-model = TsyIGRF(T89(2)) # Kp level = 2
+model = T89(2) + IGRF() # Kp level = 2
 
 using OrdinaryDiffEqTsit5, CairoMakie
 
