@@ -345,6 +345,7 @@ end
     # frame and representation mismatch are caught
     @test_throws ArgumentError transform(GSE => GSM, gei, t)
     @test_throws ArgumentError transform((GEO, Spherical) => GSM, g, t)
+    @test_throws "missing reference frame" transform(Spherical => GSM, [1.0, 0.0, 0.0], t)
 
     # identity
     @test transform(GEI => GEI, x, t) == x

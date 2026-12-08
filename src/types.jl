@@ -188,8 +188,8 @@ end
 "Canonical symbol name of reference frame `x` (e.g. `framename(GSM) === :GSM`)."
 framename(::Frame{S}) where {S} = S
 framename(f::AbstractBasis) = nameof(typeof(f))
-framename(x) = framename(_checked_frame(x))
-_checked_frame(x) = @something frame(x) throw(ArgumentError("unknown reference frame $(repr(x))"))
+framename(x) = framename(@something frame(x) _throw_unknown_frame(x))
+@noinline _throw_unknown_frame(x) = throw(ArgumentError("unknown reference frame $(repr(x))"))
 # geodetic coordinates are defined on the Earth's ellipsoid, so only in GEO
 _check_csys(f::AbstractBasis, ::Representation{:Geodetic}) = f === GEO || throw(ArgumentError("geodetic coordinates are only defined in GEO, not $(repr(f))"))
 _check_csys(::AbstractBasis, ::Representation{:Cartesian3}) = nothing
@@ -199,10 +199,12 @@ _spec(::Nothing) = (nothing, nothing)
 _spec(f::AbstractBasis) = (f, nothing)
 _spec(r::AbstractRepresentation) = (r === Geodetic ? GEO : nothing, r)
 _spec(csys::Tuple{AbstractBasis, AbstractRepresentation}) = csys
-_spec(x) = throw(ArgumentError("unknown reference frame $(repr(x))"))
+_spec(x) = _throw_unknown_frame(x)
 
 @noinline _throw_rep_mismatch(expected, got) =
     throw(ArgumentError("representation mismatch: expected $(repr(expected)), got $(repr(got))"))
+@noinline _throw_missing_frame(from) =
+    throw(ArgumentError(isnothing(from) ? "missing reference frame" : "missing reference frame in $(repr(from))"))
 
 # Merge user spec `from` against an input's intrinsic `(f_in, r_in)`, falling back to `default`. 
 # A bare frame leaves `r_in` intact when known, else defaults to `Cartesian3`.
@@ -210,7 +212,7 @@ _spec(x) = throw(ArgumentError("unknown reference frame $(repr(x))"))
     ff, rf = _spec(from)
     !isnothing(ff) && !isnothing(f_in) && _check_frame_match(ff, f_in)
     !isnothing(rf) && !isnothing(r_in) && (rf === r_in || _throw_rep_mismatch(rf, r_in))
-    f = @something f_in ff f0 _checked_frame(from)
+    f = @something f_in ff f0 _throw_missing_frame(from)
     r = @something r_in rf (isnothing(ff) ? r0 : Cartesian3)
     _check_csys(f, r)
     return f, r

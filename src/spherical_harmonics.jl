@@ -288,7 +288,8 @@ function SphericalHarmonicModel(name, coeffs; radius, frame, degree = nothing, o
     order = min(@something(order, _order(g)), degree)
     0 <= degree <= _degree(g) && 0 <= order <= _order(g) ||
         throw(ArgumentError("degree $degree and order $order exceed the coefficients' degree $(_degree(g)) and order $(_order(g))"))
-    return SphericalHarmonicModel(String(name), coeffs, radius, degree, order, _checked_frame(frame))
+    frame isa AbstractReferenceFrame || throw(ArgumentError("expected a reference frame, got $(repr(frame))"))
+    return SphericalHarmonicModel(String(name), coeffs, radius, degree, order, frame)
 end
 
 _first_coeffs(c::GaussCoefficients) = c

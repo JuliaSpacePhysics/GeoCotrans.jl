@@ -11,7 +11,7 @@ end
 
 @testitem "SphericalHarmonicModel" begin
     using Dates
-    using GeoCotrans: SphericalHarmonicModel, GaussCoefficients, IGRF_COEFFS, igrf_ga, igrf_ha, get_coeff, R🜨
+    using GeoCotrans: SphericalHarmonicModel, GaussCoefficients, IGRF_COEFFS, igrf_ga, igrf_ha, get_coeff, R🜨, ENUBasis
     g, h = igrf_ga[2015], igrf_ha[2015]
     G, H = ([m <= n ? get_coeff(c, n, m) : 0.0 for n in 0:13, m in 0:13] for c in (g, h))
     earth = (; radius = R🜨, frame = GEO)
