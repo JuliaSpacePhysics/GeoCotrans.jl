@@ -14,16 +14,10 @@
         # Trace anti-parallel to B
         sol_bwd = trace(pos, t, Tsit5(); dir = -1, from)
 
-        # Both should reach inner boundary for dipole-like field
-        r_fwd_end = norm(sol_fwd.u[end])
-        r_bwd_end = norm(sol_bwd.u[end])
-        @test r_fwd_end ≈ 1.0 rtol = 0.1
-        @test r_bwd_end ≈ 1.0 rtol = 0.1
-
-        # The endpoints should be in different hemispheres (approximately)
-        z_fwd = sol_fwd.u[end][3]
-        z_bwd = sol_bwd.u[end][3]
-        @test sign(z_fwd) != sign(z_bwd) || abs(z_fwd) < 0.5 || abs(z_bwd) < 0.5
+        # Both should reach inner boundary in opposite hemispheres
+        @test norm(sol_fwd.u[end]) ≈ 1.0 atol = 1.0e-6
+        @test norm(sol_bwd.u[end]) ≈ 1.0 atol = 1.0e-6
+        @test sign(sol_fwd.u[end][3]) != sign(sol_bwd.u[end][3])
     end
 
     @testset "Outer boundary reached" begin
@@ -40,7 +34,7 @@
         pos = GEO(3.0, 0.0, 0.0)
         sol = trace(pos, t, Tsit5(); rlim = 10.0, r0 = 1.0)
 
-        @test norm(sol.u[end]) ≈ 1.0 rtol = 0.1
+        @test norm(sol.u[end]) ≈ 1.0 atol = 1.0e-6
         @test length(sol.u) > 10
     end
 

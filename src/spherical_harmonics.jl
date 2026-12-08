@@ -196,8 +196,6 @@ Base.size(p::LazyPoly) = size(first(p.terms))
     return evalpoly(p.α, map(c -> @inbounds(c[i...]), p.terms))
 end
 
-LinearInterp(base, delta, ratio) = LazyPoly((base, delta), ratio)
-
 coeff_size(degree) = (degree + 1) * (degree + 2) ÷ 2
 
 # maximum degree and order

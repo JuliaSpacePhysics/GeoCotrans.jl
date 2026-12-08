@@ -165,8 +165,8 @@ end
 end
 
 @testitem "LazyPoly" begin
-    using GeoCotrans: LinearInterp
-    p = LinearInterp([1, 2], [3, 4], 0.5)
+    using GeoCotrans: LazyPoly
+    p = LazyPoly(([1, 2], [3, 4]), 0.5)
     @test p == [2.5, 4.0]
     @test eltype(p) == Float64
 end
