@@ -201,6 +201,10 @@ end
     @test at(IGRF(), t, GSM)(x; to = GEO) ≈ IGRF()(x, t; to = GEO)
     a = at(IGRF(), t, GSM)
     @test a(x...) ≈ IGRF()(x, t)
+    @test a(GEO(1.5, 0.5, -0.5)) ≈ IGRF()(GEO(1.5, 0.5, -0.5), t)
+    @test a(GEO(1.5, 0.5, -0.5); to = GSM) ≈ IGRF()(GEO(1.5, 0.5, -0.5), t; to = GSM)
+    s = SphericalPoint(GSM, 3.0, 0.5, 1.0)
+    @test a(s) ≈ IGRF()(s, t)
     A = [3.0 4.0; 0.0 0.5; 1.0 1.5]
     expected = hcat((IGRF()(p, t; from = GSM) for p in eachcol(A))...)
     @test a(A; dim = 2) ≈ expected

@@ -50,12 +50,23 @@ end
 (a::At)(xs::_Batch; dim = nothing, kw...) = mapsamples(v -> a(_sample(v); kw...), xs; dim)
 frame(a::At) = a.csys[1]
 representation(a::At) = a.csys[2]
-eval_csys(a::At, from) = (a.csys[1], Cartesian3)
-# without rotation the model may read any representation of its frame
-eval_csys(a::At{<:Any, <:Any, <:UniformScaling}, from) = eval_csys(a.model, from)
-function evalmodel(a::At, r::AbstractRepresentation, 𝐫, ::Any; kw...)
-    csys = (frame(a.model), r)
-    return transpose(a.R) * _evaluate(a.model, a.R * SVector{3}(_components(𝐫)), a.t; from = csys, to = csys, kw...)
+evaluate_model(a::At{<:Any, <:Any, <:UniformScaling}, pos, ::Any, from, out; kw...) =
+    evaluate_model(a.model, pos, a.t, from, out; kw...)
+
+_ref_frame(f::AbstractReferenceFrame) = f
+_ref_frame(b::AbstractBasis) = _ref_frame(parent_frame(b))
+
+function evaluate_model(a::At, pos, ::Any, from, out; kw...)
+    f, mf = a.csys[1], frame(a.model)
+    if from[1] == f
+        pos = a.R * to_cartesian(from[2], pos)
+        from = (mf, Cartesian3)
+    end
+    if _ref_frame(out) == f
+        B = transpose(a.R) * evaluate_model(a.model, pos, a.t, from, mf; kw...)
+        return _rotate(f, out, B, a.t)
+    end
+    return evaluate_model(a.model, pos, a.t, from, out; kw...)
 end
 Base.show(io::IO, a::At) = print(io, "at(", a.model, ", ", a.t, ", ", a.csys[1], ")")
 
@@ -90,7 +101,9 @@ _components(𝐫) = 𝐫
     end
 end
 
-# Field at `pos` (given in `from`) as components in frame `out`
+# Evaluation pipeline: `_evaluate` (parse `from`/`to`, wrap `FrameVector`) ->
+# `evaluate_model` (combinators like `At`, `FieldSum` operating on `(from, out)`) ->
+# `evalmodel` / `eval_csys` (leaf models in their native frame).
 function evaluate_model(model, pos, t, from, out; kw...)
     csys = eval_csys(model, from)
     model_pos = transform_position(from..., csys..., pos, t)
