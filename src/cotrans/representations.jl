@@ -3,7 +3,7 @@
     car2sph(Bx, By, Bz, x, y, z) -> [Br, Bθ, Bφ]
 
 Cartesian position, or vector `B` at that position, to spherical, with `θ ∈ [0, π]` and `φ ∈ [0, 2π)` in radians (`φ = 0` on the polar axis).
-Also `car2sph(xyz)`, `car2sph(B, xyz)`; likewise for [`sph2car`](@ref), [`car2sphd`](@ref), [`sphd2car`](@ref).
+Also `car2sph(xyz)`, `car2sph(B, xyz)`; likewise for [`sph2car`](@ref).
 """
 car2sph(x, y, z) = SA[_sph_coords(x, y, z)...]
 
@@ -47,27 +47,6 @@ _sph_basis(sinθ, cosθ, sinφ, cosφ) = SA[
 ]
 
 """
-    car2sphd(x, y, z) -> [r, θ, φ]
-    car2sphd(Bx, By, Bz, x, y, z) -> [Br, Bθ, Bφ]
-
-[`car2sph`](@ref) with angles in degrees.
-"""
-function car2sphd(x, y, z)
-    r, θ, φ = car2sph(x, y, z)
-    return SA[r, rad2deg(θ), rad2deg(φ)]
-end
-car2sphd(Bx, By, Bz, x, y, z) = car2sph(Bx, By, Bz, x, y, z)
-
-"""
-    sphd2car(r, θ, φ) -> [x, y, z]
-    sphd2car(Br, Bθ, Bφ, r, θ, φ) -> [Bx, By, Bz]
-
-[`sph2car`](@ref) with angles in degrees.
-"""
-sphd2car(r, θ, φ) = sph2car(r, deg2rad(θ), deg2rad(φ))
-sphd2car(Br, Bθ, Bφ, r, θ, φ) = sph2car(Br, Bθ, Bφ, r, deg2rad(θ), deg2rad(φ))
-
-"""
     gdz2sph(lat, lon, alt) -> [r, θ, φ]
 
 Geodetic `(lat [deg], lon [deg], alt [km])` to spherical GEO `(r [Re], θ [rad], φ [rad])`.
@@ -80,17 +59,17 @@ gdz2sph(r) = gdz2sph(r...)
 gdz2sph(g::GeodeticPoint) = gdz2sph(g.lat, g.lon, g.alt)
 
 """
-    gdz2car(lat, lon, alt; scale = R🜨) -> [x, y, z]
+    gdz2car(lat, lon, alt) -> [x, y, z]
 
-Geodetic to Cartesian GEO in units of `scale` [km].
+Geodetic `(lat [deg], lon [deg], alt [km])` to Cartesian GEO [Re].
 """
-function gdz2car(lat, lon, alt; scale = R🜨)
+function gdz2car(lat, lon, alt)
     ρ, z = _gdz_meridian(lat, alt)
     sinλ, cosλ = sincosd(lon)
-    return SA[ρ * cosλ, ρ * sinλ, z] ./ scale
+    return SA[ρ * cosλ, ρ * sinλ, z] ./ R🜨
 end
-gdz2car(r; kw...) = gdz2car(r...; kw...)
-gdz2car(g::GeodeticPoint; kw...) = gdz2car(g.lat, g.lon, g.alt; kw...)
+gdz2car(r) = gdz2car(r...)
+gdz2car(g::GeodeticPoint) = gdz2car(g.lat, g.lon, g.alt)
 
 # (ρ, z) [km] in the meridian plane
 function _gdz_meridian(lat, alt)
@@ -100,13 +79,13 @@ function _gdz_meridian(lat, alt)
 end
 
 """
-    car2gdz(x, y, z; scale = R🜨) -> [lat, lon, alt]
+    car2gdz(x, y, z) -> [lat, lon, alt]
 
 Inverse of [`gdz2car`](@ref) by Bowring's (1976) formula, as in
 [CoordRefSystems.jl](https://github.com/JuliaEarth/CoordRefSystems.jl/blob/main/src/crs/geographic/geodetic.jl).
 """
-function car2gdz(x, y, z; scale = R🜨)
-    x, y, z = x * scale, y * scale, z * scale
+function car2gdz(x, y, z)
+    x, y, z = x * R🜨, y * R🜨, z * R🜨
     a, b = EARTH_A, EARTH_B
     e² = (a^2 - b^2) / a^2
     e′² = e² / (1 - e²)
@@ -119,7 +98,7 @@ function car2gdz(x, y, z; scale = R🜨)
     return SA[rad2deg(φ), rad2deg(atan(y, x)), h]
 end
 
-car2gdz(r; kw...) = car2gdz(r...; kw...)
+car2gdz(r) = car2gdz(r...)
 
 # rows: ê, n̂, û at geodetic (lat, lon) [deg]
 function _enu_basis(lat, lon)

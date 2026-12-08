@@ -1,5 +1,5 @@
 @testitem "Coordinate transformations" begin
-    using GeoCotrans: car2sph, car2sphd, sph2car
+    using GeoCotrans: car2sph, sph2car
     # Test round-trip: Cartesian -> Spherical -> Cartesian
     𝐫 = [1.0, 2.0, 3.0]
     𝐫̂ = car2sph(𝐫)
@@ -18,7 +18,6 @@
     @test r ≈ 3.0
     @test θ ≈ π / 2
     @test φ ≈ 0.0
-    @test car2sphd(𝐫) == [3.0, 90, 0.0]
 
     # Point on y-axis
     (r, θ, φ) = car2sph(0.0, 4.0, 0.0)
@@ -33,16 +32,15 @@ end
 
 
 @testitem "Field transformations" begin
-    using GeoCotrans: car2sph, car2sphd, sph2car
+    using GeoCotrans: car2sph, sph2car
 
     # Test roundtrip at a known position
     θ, φ = π / 4, π / 6
     rθφ = [1.0, θ, φ]
     B = [100.0, 50.0, -30.0]
 
-    # Spherical to Cartesian (radians and degrees)
+    # Spherical to Cartesian
     B_cart = sph2car(B, rθφ)
-    @test sphd2car(B, [1.0, rad2deg(θ), rad2deg(φ)]) ≈ B_cart
 
     # Get Cartesian position for reverse transform
     𝐱 = sph2car(1.0, θ, φ)
@@ -50,7 +48,6 @@ end
     B_sph = car2sph(B_cart, 𝐱)
 
     @test B_sph ≈ B atol = 1.0e-10
-    @test car2sphd(B_cart, 𝐱) ≈ B atol = 1.0e-10
 
     # polar axis: φ = 0, matching car2sph(x, y, z)
     for θ in (0.0, π)

@@ -32,7 +32,7 @@ include("bases.jl")
 include("gsw.jl")
 include("representations.jl")
 
-for f in (:car2sph, :car2sphd, :sph2car, :sphd2car)
+for f in (:car2sph, :sph2car)
     @eval $f(rθφ) = $f(rθφ...)
     @eval $f(B, rθφ) = $f(B..., rθφ...)
     @eval export $f
