@@ -60,7 +60,7 @@ reference_radius(a::At) = reference_radius(a.model)
 @inline (m::MagneticFieldModel)(𝐫, t = nothing; kw...) = _evaluate(m, 𝐫, t; kw...)
 
 @inline function _evaluate(m, 𝐫, t; from = nothing, to = nothing, scale = nothing, kw...)
-    from_csys = _pos_csys(𝐫, _csys(from, _model_csys(m)))
+    from_csys = _pos_csys(𝐫, from, _model_csys(m))
     _require_frame(from_csys[1])
     to_csys = _csys(to, from_csys)
     𝐫 = _sample(𝐫)
@@ -75,14 +75,12 @@ end
 _components(c::AbstractPoint) = Tuple(c)
 _components(𝐫) = 𝐫
 
-_frame_hint(U, ::Nothing) = (c = _eltype_csys(eltype(U)); isnothing(c) ? nothing : c[1])
-_frame_hint(_, from) = from
-
 @inline (m::MagneticFieldModel)(A::AbstractMatrix; dim = nothing, kw...) = m(A, times(A, dim); dim, kw...)
 # one time: bind it once with `at`, which hoists time-only work; per-sample times evaluate directly, as `at` costs more than one evaluation
 @inline function (m::MagneticFieldModel)(xs::_Batch, ts = nothing; dim = nothing, from = nothing, kw...)
+    csys = _samples_csys(unwrap(xs), from, _model_csys(m))
     return _map_samples(xs, ts; dim, pointwise = (v, t) -> m(v, t; from, kw...)) do t
-        a = at(m, t, _frame_hint(unwrap(xs), from))
+        a = at(m, t, isnothing(csys) ? from : csys)
         v -> a(v; from, kw...)
     end
 end

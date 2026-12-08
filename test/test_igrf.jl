@@ -45,8 +45,10 @@ end
     @test_throws ArgumentError m(x, θ, φ, t; from = Cartesian3)
     @test m(x, 0u"km", 2x, t; from = GSM) ≈ m(r, 0.0, 2r, t; from = GSM)
     @test m(SphericalPoint(GSM, x, θ, φ), t) ≈ m(r, θ, φ, t; from = (GSM, Spherical))
+    @test_throws ArgumentError m(SphericalPoint(GSM, x, θ, φ), t; from = GEO)
     gsw = GSW([-400.0, -40.0, 0.0])
     @test m(gsw(x, 0u"km", 2x), t) ≈ m(gsw(r, 0.0, 2r), t)
+    @test_throws ArgumentError m(gsw(x, 0u"km", 2x), t; from = GEO)
     @test (@inferred SphericalBasis(GSM(x, -x, 2x))) ≈ SphericalBasis(GSM(r, -r, 2r))
     a = GeoCotrans.at(m, t)
     @test a(uconvert(u"m", x), θ, φ) ≈ m(r, θ, φ, t)
@@ -142,6 +144,8 @@ end
         r = GSM(1, 2, 3)
         B_true = [-548.8914669609419, -572.8115580345975, -319.8510173486891]
         @test model(r, t) ≈ B_true
+        @test_throws ArgumentError model(r, t; from = Spherical)
+        @test_throws ArgumentError model(typeof(r)[], t; from = GEO)
         # Test (GSM, Spherical) input
         rθφ = car2sph(r)
         in_csys = (GSM, Spherical)

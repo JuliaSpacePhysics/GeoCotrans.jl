@@ -180,22 +180,31 @@ _checked_frame(x) = @something frame(x) throw(ArgumentError("unknown reference f
 _check_csys(f::AbstractBasis, ::Representation{:Geodetic}) = f === GEO || throw(ArgumentError("geodetic coordinates are only defined in GEO, not $(repr(f))"))
 _check_csys(::AbstractBasis, ::Representation{:Cartesian3}) = nothing
 _check_csys(b::AbstractBasis, _) = _require_frame(b)
-# `(frame, representation)` of spec `x` (a frame, a representation, or
-# a `(frame, representation)` tuple), filling what `x` leaves out from `default`
-function _csys(x, (f0, r0) = (nothing, Cartesian3))
-    f, r = frame(x), representation(x)
-    isnothing(f) && isnothing(r) && _checked_frame(x)
-    r = something(r, r0)
-    f = @something f (r === Geodetic ? GEO : f0) _checked_frame(x)
+# Explicit constraints carried by a coordinate spec: `(frame | nothing, rep | nothing)`
+_spec(::Nothing) = (nothing, nothing)
+_spec(f::AbstractBasis) = (f, nothing)
+_spec(r::AbstractRepresentation) = (r === Geodetic ? GEO : nothing, r)
+_spec(csys::Tuple{AbstractBasis, AbstractRepresentation}) = csys
+_spec(x) = throw(ArgumentError("unknown reference frame $(repr(x))"))
+
+@noinline _throw_rep_mismatch(expected, got) =
+    throw(ArgumentError("representation mismatch: expected $(repr(expected)), got $(repr(got))"))
+
+# Merge user spec `from` against an input's intrinsic `(f_in, r_in)`, falling back to `default`. 
+# A bare frame leaves `r_in` intact when known, else defaults to `Cartesian3`.
+@inline function _merge_csys(from, (f_in, r_in), (f0, r0) = (nothing, Cartesian3))
+    ff, rf = _spec(from)
+    !isnothing(ff) && !isnothing(f_in) && _check_frame_match(ff, f_in)
+    !isnothing(rf) && !isnothing(r_in) && (rf === r_in || _throw_rep_mismatch(rf, r_in))
+    f = @something f_in ff f0 _checked_frame(from)
+    r = @something r_in rf (isnothing(ff) ? r0 : Cartesian3)
     _check_csys(f, r)
     return f, r
 end
-# names give a runtime-typed frame; converting at the caller keeps everything downstream specialized
-_csys(x::Union{Symbol, AbstractString}, _ = nothing) = throw(ArgumentError("frame names are not coordinate specs; use `GeoCotrans.frame($(repr(x)))`"))
-_csys(::Nothing, (f0, r0) = (nothing, Cartesian3)) = (_checked_frame(f0), r0)
-# untagged positions carry no coordinate system
-_pos_csys(x::_Tagged, _) = (frame(x), representation(x))
-_pos_csys(_, default) = default
+
+_csys(x, default = (nothing, Cartesian3)) = _merge_csys(x, (nothing, nothing), default)
+_pos_csys(x::_Tagged, from = nothing, _ = nothing) = _merge_csys(from, (frame(x), representation(x)))
+_pos_csys(_, from, default) = _csys(from, default)
 # get the coordinate representation
 representation(::Any) = nothing
 representation(::AbstractBasis) = Cartesian3

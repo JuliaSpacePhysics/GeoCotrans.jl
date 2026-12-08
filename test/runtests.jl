@@ -140,6 +140,8 @@ end
     @test get_mlt(Tuple(r), t) ≈ get_mlt(r, t)
     gsm = geo2gsm(r, t)
     @test get_mlt(gsm, t; from = GSM) ≈ IRBEM_MLT rtol = 1.0e-4
+    @test get_mlt([GSM(gsm)], t) ≈ [get_mlt(gsm, t; from = GSM)]
+    @test_throws ArgumentError get_mlt(GSM(gsm), t; from = GEO)
     @test (@b get_mlt($r, $t)).allocs == 0
 end
 
@@ -337,8 +339,9 @@ end
     @test_throws ArgumentError transform(GSE => GSM, [gei], t)
     @test_throws ArgumentError transform(GSE => GSM, AbstractVector{Float64}[gei], t)  # tags behind an abstract eltype
 
-    # frame mismatch is caught
+    # frame and representation mismatch are caught
     @test_throws ArgumentError transform(GSE => GSM, gei, t)
+    @test_throws ArgumentError transform((GEO, Spherical) => GSM, g, t)
 
     # identity
     @test transform(GEI => GEI, x, t) == x

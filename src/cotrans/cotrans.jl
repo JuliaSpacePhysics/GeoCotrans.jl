@@ -16,7 +16,7 @@ rotation(::F, ::F, ::Any) where {F <: Frame} = one(SMatrix{3, 3, Float64})
     transform(to, x::Union{FrameVector, AbstractPoint}, t)
 
 Transform `x` from reference frame `from` to `to` at time(s) `t`, e.g. `transform(GEO => GSM, x, t)`.
-`from` can be omitted for tagged coordinates (`GEO(...)`, `GeodeticPoint(...)`, `SphericalPoint(...)`) and vectors of them; a given `from` must match their frame.
+`from` can be omitted for tagged coordinates (`GEO(...)`, `GeodeticPoint(...)`, `SphericalPoint(...)`) and vectors of them; a given `from` must match.
 `from`/`to` may carry a representation, e.g. `Geodetic => GSM` or `GSM => (GSE, Spherical)`; otherwise components are Cartesian.
 
 For batched inputs and time arguments, see the [`GeoCotrans`](@ref) conventions.
@@ -69,13 +69,11 @@ for A in FRAME_NAMES, B in FRAME_NAMES
     @eval rotation(::Frame{$(QuoteNode(A))}, ::Frame{$(QuoteNode(B))}, t) = $R
 end
 
-@inline transform(To, x::_Tagged, t) = transform(frame(x) => To, x, t)
+@inline transform(To, x::_Tagged, t) = transform(nothing => To, x, t)
 
 @inline function transform(p::Pair, x::_Tagged, t)
-    f0, r0 = frame(x), representation(x)
-    _check_frame_match(_csys(p.first)[1], f0)
-    f1, r1 = _csys(p.second)
-    return _tagged(f1, r1, _converter((f0, r0), (f1, r1), t)(x))
+    c0, c1 = _pos_csys(x, p.first), _csys(p.second)
+    return _tagged(c1..., _converter(c0, c1, t)(x))
 end
 
 @inline transform(To, x::_SampleVector, t) = _transform_tagged(To, x, t)
@@ -84,8 +82,8 @@ end
 @inline function _transform_tagged(spec, x, t)
     c0 = _eltype_csys(eltype(unwrap(x)))
     isnothing(c0) && return _map_samples(t -> v -> transform(spec, v, t), x, t)
-    spec isa Pair && _check_frame_match(_csys(spec.first)[1], c0[1])
-    c1 = _csys(spec isa Pair ? spec.second : spec)
+    from, to = spec isa Pair ? spec : (nothing, spec)
+    c0, c1 = _merge_csys(from, c0), _csys(to)
     return _map_samples(x, t) do t
         g = _converter(c0, c1, t)
         v -> _tagged(c1..., g(v))

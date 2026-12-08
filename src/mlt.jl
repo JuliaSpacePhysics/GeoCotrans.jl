@@ -8,7 +8,7 @@ Magnetic local time in hours, `[0, 24)`, of position(s) `pos`.
 Untagged positions default to Cartesian `GEO`; tagged coordinates ([`FrameVector`](@ref), [`SphericalPoint`](@ref), [`GeodeticPoint`](@ref)) or `from` may be in any frame or representation.
 """
 function get_mlt(pos, time; from = nothing)
-    csys = _pos_csys(pos, _csys(from, (GEO, Cartesian3)))
+    csys = _pos_csys(pos, from, (GEO, Cartesian3))
     return _mlt_converter(csys, time)(pos)
 end
 
