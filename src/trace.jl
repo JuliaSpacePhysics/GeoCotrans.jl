@@ -1,23 +1,21 @@
 """
     trace(pos, t, solver; kwargs...) :: ODESolution
 
-Trace a magnetic field line through `pos` (in `from`) at time `t` with a SciML ODE `solver`, parameterized by arc length.
+Trace the magnetic field line from `pos` at time `t` with a SciML ODE `solver`.
+Returns an `ODESolution` where `sol.u` holds Cartesian positions [Re] in the frame of `pos` (or `from`) and `sol.t` is arc length [Re].
 
 # Keyword Arguments
-- `model = IGRF()`: Magnetic field model to use
-- `dir = 1`: `+1` traces parallel to B, `-1` anti-parallel (opposite of GEOPACK `TRACE`)
-- `r0 = 1.0`: Inner radial boundary (Earth radii)
-- `rlim = 10.0`: Outer radial boundary (Earth radii)
-- `maxs = 100.0`: Maximum arc length for integration
-- `from`: Input coordinate system (reference frame and representation); default: frame of `pos` if tagged, else the model's frame (Cartesian)
-- `callback = nothing`: extra SciML callback(s), combined with the boundary callbacks; `u` is Cartesian in the frame of `from`
-- Additional keyword arguments are passed to `solve()`
+- `model = IGRF()`: magnetic field model
+- `dir = 1`: `+1` parallel to B, `-1` anti-parallel
+- `rmin = 1.0`, `rmax = 10.0`: inner and outer radial boundaries [Re]
+- `maxs = 100.0`: maximum arc length [Re]
+- `from`: input coordinate system (defaults to `pos`'s frame if tagged, else Cartesian in `model`'s frame)
+- Additional keyword arguments are forwarded to `solve` (any `callback` is combined with the radial boundaries)
 
 # Example
 ```julia
 using GeoCotrans, OrdinaryDiffEqTsit5, Dates
 sol = trace(GEO(3.0, 0.0, 0.0), DateTime(2020, 1, 1), Tsit5())
-sol.u  # Cartesian positions [Re] in the frame of `from` along the line; sol.t is arc length
 ```
 """
 function trace end
@@ -25,13 +23,11 @@ function trace end
 """
     find_magequator(pos, t, solver; kwargs...) -> (; pos, Bmin, s) or nothing
 
-Find the magnetic equator, the |B| minimum along the field line through `pos`. Traces
-downhill in |B| and stops at the root of d|B|/ds (a `ContinuousCallback`), so the result is
-the nearest local minimum; `s` is the signed arc length from `pos` (positive along B).
-Returns `nothing` if a boundary (`r0`, `rlim`, `maxs`) is reached first (open field line).
+Find the nearest local minimum of `|B|` (magnetic equator) along the field line through `pos` at time `t`.
 
-Keyword arguments are those of [`trace`](@ref); raise `rlim` for nightside lines in external
-models, whose equator can lie beyond 10 Re.
+Returns `(; pos, Bmin, s)` where `pos` is a [`FrameVector`](@ref) in the input frame, `Bmin` is `|B|` [nT], and `s` is the signed arc length [Re] from the start (positive along B); returns `nothing` if a boundary (`rmin`, `rmax`, `maxs`) is reached first.
+
+Accepts the same keyword arguments as [`trace`](@ref) (except `dir`).
 
 # Example
 ```julia

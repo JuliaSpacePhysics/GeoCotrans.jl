@@ -22,7 +22,7 @@
 
     @testset "Outer boundary reached" begin
         pos = GEO(-5.0, 0.0, 3.0)
-        sol = trace(pos, t, Tsit5(); rlim = 6.0, dir = -1)
+        sol = trace(pos, t, Tsit5(); rmax = 6, dir = -1)
 
         # Should eventually hit outer boundary
         @test length(sol.u) > 1
@@ -32,7 +32,7 @@
 
     @testset "FrameVector input interface" begin
         pos = GEO(3.0, 0.0, 0.0)
-        sol = trace(pos, t, Tsit5(); rlim = 10.0, r0 = 1.0)
+        sol = trace(pos, t, Tsit5(); rmax = 10.0, rmin = 1.0)
 
         @test norm(sol.u[end]) ≈ 1.0 atol = 1.0e-6
         @test length(sol.u) > 10
@@ -53,7 +53,8 @@ end
     t = DateTime(2020, 1, 1)
     pos = GEO(3.0, 0.5, 1.2)
     eq = find_magequator(pos, t, Tsit5())
-    @test norm(IGRF()(eq.pos, t; from = GEO)) ≈ eq.Bmin
+    @test eq.pos isa FrameVector{typeof(GEO)}
+    @test norm(IGRF()(eq.pos, t)) ≈ eq.Bmin
     # IRBEM Fortran e7cecb0 `find_magequator(t, collect(pos); coord = "GEO", kext = 0)`
     @test eq.pos ≈ [3.6137059160487484, 0.7826024395774225, 0.06390538785274343] rtol = 1.0e-3
     @test eq.Bmin ≈ 567.5666905062388 rtol = 1.0e-3
@@ -69,8 +70,9 @@ end
     model = GSMModel()
     tt = DateTime(2001, 1, 1, 2, 3, 4)
     eq = find_magequator(GSM(-4.0, 0.0, 0.5), tt, Tsit5(); model)
+    @test eq.pos isa FrameVector{typeof(GSM)}
     Bmag(r) = norm(model(r, tt; from = GSM, to = GSM))
-    @test Bmag(eq.pos) ≈ eq.Bmin
+    @test norm(model(eq.pos, tt)) ≈ eq.Bmin
     for dir in (1, -1)
         sol = trace(eq.pos, tt, Tsit5(); model, dir, maxs = 0.3)
         @test Bmag(sol.u[end]) > eq.Bmin

@@ -1,0 +1,1 @@
+- `trace` and `find_magequator` radial boundary keywords: `r0`, `rlim` → `rmin`, `rmax`.
