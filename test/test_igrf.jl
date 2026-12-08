@@ -6,6 +6,7 @@
     @test m(1.0, 0.5, 0.5, DateTime(2030)) isa AbstractVector
     @test_throws DomainError m(1.0, 0.5, 0.5, DateTime(2030, 1, 2))
     @test_throws DomainError m(1.0, 0.5, 0.5, DateTime(1964, 12, 31))
+    @test_throws ArgumentError m(GEO(3.0, 0.0, 0.0))
 end
 
 @testitem "SphericalHarmonicModel" begin
@@ -47,6 +48,8 @@ end
     @test m(SphericalPoint(GSM, x, θ, φ), t) ≈ m(r, θ, φ, t; from = (GSM, Spherical))
     @test_throws ArgumentError m(SphericalPoint(GSM, x, θ, φ), t; from = GEO)
     @test SphericalPoint(GSM, x, θ, φ) ≈ SphericalPoint(GSM, uconvert(u"m", x), θ, φ)
+    @test m(GeodeticPoint(60.0, 5.0, 100.0u"km"), t) ≈ m(GeodeticPoint(60.0, 5.0, 100.0), t)
+    @test transform(GSM, GeodeticPoint(60.0, 5.0, 500.0u"m"), t) ≈ transform(GSM, GeodeticPoint(60.0, 5.0, 0.5), t)
     gsw = GSW([-400.0, -40.0, 0.0])
     @test m(gsw(x, 0u"km", 2x), t) ≈ m(gsw(r, 0.0, 2r), t)
     @test_throws ArgumentError m(gsw(x, 0u"km", 2x), t; from = GEO)

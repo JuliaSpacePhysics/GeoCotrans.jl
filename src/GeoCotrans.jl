@@ -4,7 +4,7 @@ Transformations between geocentric reference frames, IGRF-14 geomagnetic field, 
 ## Conventions
 
 - Positions: Cartesian `(x, y, z)` in Earth radii (`R🜨 = 6371.2 km`); spherical `(r [Re], θ colatitude [rad], φ east longitude [rad])`; [`GeodeticPoint`](@ref) `(lat [deg], lon [deg], alt [km])`.
-- Field models take positions in units of their reference radius (Re for IGRF). With Unitful loaded, positions may also be lengths (`r`, or Cartesian `x, y, z`).
+- Field models take positions in units of their reference radius (Re for IGRF). With Unitful loaded, positions may also use length units (`r`, Cartesian `x, y, z`, or `GeodeticPoint` `alt`).
 - Batched input accepts a vector of samples or a matrix. For a plain matrix, pass `dim=1` for one sample per row or `dim=2` for one sample per column. Supply one time for all samples or one per sample. A container with a declared time axis can infer `dim`, and a matrix with time coordinates can also supply the times.
 
 ## Reference frames
@@ -32,8 +32,8 @@ Transformations between geocentric reference frames, IGRF-14 geomagnetic field, 
 
 ## Geomagnetic field
 
-- [`IGRF`](@ref)`()`: IGRF-14 model, called as `model(𝐫, t; from, to)`.
-- [`get_mlt`](@ref)`(pos, t; from)`: magnetic local time [h].
+- [`IGRF`](@ref)`()`: IGRF-14 model, called as `model(𝐫, t; from, to)` (returns a [`FrameVector`](@ref)); combine models with `+`, bind a shared time with [`GeoCotrans.at`](@ref).
+- [`get_mlt`](@ref)`(pos, t; from)`: magnetic local time [h]; [`GeoCotrans.dipole_tilt`](@ref)`(t[, frame])`: dipole tilt [rad].
 
 ## Field line tracing
 
@@ -81,5 +81,13 @@ include("FieldModels/transform.jl")
 include("mlt.jl")
 include("trace.jl")
 include("workload.jl")
+
+function __init__()
+    Base.Experimental.register_error_hint(MethodError) do io, exc, _, _
+        if (exc.f === trace || exc.f === find_magequator) && isnothing(Base.get_extension(GeoCotrans, :GeoCotransSciMLExt))
+            print(io, "\nField line tracing requires a SciML ODE solver package, e.g. `using OrdinaryDiffEqTsit5`.")
+        end
+    end
+end
 
 end

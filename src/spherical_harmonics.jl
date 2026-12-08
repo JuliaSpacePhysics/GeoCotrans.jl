@@ -261,6 +261,9 @@ end
     return GaussCoefficients(LazyPoly(map(x -> x.g, p), α), LazyPoly(map(x -> x.h, p), α))
 end
 
+(c::TimeVaryingGaussCoefficients)(::Nothing) =
+    throw(ArgumentError("time is required for time-varying Gauss coefficients (epochs $(first(c.epochs)) to $(last(c.epochs)))"))
+
 @noinline _throw_epochs(c, t) =
     throw(DomainError(t, "outside the coefficient epochs $(first(c.epochs)) to $(last(c.epochs))"))
 
