@@ -359,6 +359,7 @@ end
 
     # matrix path: dim = 1
     A1 = permutedims(A)
+    @test transform(GEI => GSM, A1, t; dim = 1) isa Matrix
     @test transform(GEI => GSM, A1, ts; dim = 1) ≈ permutedims(B)
     @test transform(GEI => GSM, A, Ref(t); dim = 2) ≈ R * A
 

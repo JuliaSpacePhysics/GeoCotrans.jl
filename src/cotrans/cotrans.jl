@@ -122,7 +122,7 @@ end
         d = resolve_dim(A, dim)
         d in (1, 2) || throw(ArgumentError("matrix sample dimension must be 1 or 2, got $d"))
         R, U = rotation(c0[1], c1[1], bt[]), unwrap(A)
-        return rebuild(A, d == 2 ? R * U : transpose(R * transpose(U)))
+        return rebuild(A, d == 2 ? R * U : U * transpose(R))
     end
     return _map_samples(t -> _converter(c0, c1, t), A, t; dim)
 end

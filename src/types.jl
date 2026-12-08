@@ -109,7 +109,11 @@ Base.:(==)(a::AbstractPoint, b::AbstractPoint) =
     frame(a) == frame(b) && representation(a) == representation(b) && Tuple(a) == Tuple(b)
 Base.hash(p::AbstractPoint, h::UInt) = hash(Tuple(p), hash(frame(p), hash(representation(p), h)))
 Base.isapprox(a::AbstractPoint, b::AbstractPoint; kw...) =
-    isapprox(frame(a), frame(b)) && representation(a) == representation(b) && isapprox(SVector(Tuple(a)), SVector(Tuple(b)); kw...)
+    isapprox(frame(a), frame(b)) && representation(a) == representation(b) && _tuple_isapprox(Tuple(a), Tuple(b); kw...)
+_tuple_isapprox(a::Tuple{Real, Real, Real}, b::Tuple{Real, Real, Real}; kw...) =
+    isapprox(SVector(a), SVector(b); kw...)
+_tuple_isapprox(a::Tuple, b::Tuple; kw...) =
+    all(((x, y),) -> isapprox(x, y; kw...), zip(a, b))
 
 const _Tagged = Union{FrameVector, AbstractPoint}
 

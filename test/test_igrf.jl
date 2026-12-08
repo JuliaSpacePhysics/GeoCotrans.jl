@@ -46,6 +46,7 @@ end
     @test m(x, 0u"km", 2x, t; from = GSM) ≈ m(r, 0.0, 2r, t; from = GSM)
     @test m(SphericalPoint(GSM, x, θ, φ), t) ≈ m(r, θ, φ, t; from = (GSM, Spherical))
     @test_throws ArgumentError m(SphericalPoint(GSM, x, θ, φ), t; from = GEO)
+    @test SphericalPoint(GSM, x, θ, φ) ≈ SphericalPoint(GSM, uconvert(u"m", x), θ, φ)
     gsw = GSW([-400.0, -40.0, 0.0])
     @test m(gsw(x, 0u"km", 2x), t) ≈ m(gsw(r, 0.0, 2r), t)
     @test_throws ArgumentError m(gsw(x, 0u"km", 2x), t; from = GEO)

@@ -59,7 +59,7 @@ function trace(
     return solve(prob, solver; callback, kwargs...)
 end
 
-function find_magequator(pos, t, solver; model=IGRF(), from=nothing, r0=1.0, rlim=10.0, maxs=100.0, kw...)
+function find_magequator(pos, t, solver; model=IGRF(), from=nothing, r0=1.0, rlim=10.0, maxs=100.0, callback=nothing, kw...)
     u0, B = frozen_field(model, pos, t, from)
     check_start(u0, r0, rlim)
     dBds = let B = B, ε = 1.0e-6
@@ -77,7 +77,7 @@ function find_magequator(pos, t, solver; model=IGRF(), from=nothing, r0=1.0, rli
         nothing;
         interp_points = 2,
     )
-    callback = CallbackSet(boundary_callback(r0, rlim), equator)
+    callback = CallbackSet(boundary_callback(r0, rlim), equator, callback)
     prob = ODEProblem{false,SciMLBase.FullSpecialize}(field_line_ode, u0, (0.0, maxs), (B, dir))
     sol = solve(prob, solver; callback, save_everystep=false, kw...)
     found[] || return nothing  # stopped at r0/rlim/maxs, not at a minimum
