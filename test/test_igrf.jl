@@ -106,8 +106,6 @@ end
     @test IGRF(; degree = 1)(r, θ, φ, t) ≈ evalsph(freeze(model, t).coeffs, r, θ, φ, 1)
     @test_throws ArgumentError IGRF(; degree = 14)
 
-    @info @b $model($r, $θ, $φ, $t)
-
     # Cartesian output
     @test model(r, θ, φ, t; to = Cartesian3) ≈ sph2car(B, [r, θ, φ])
     @test (@b $model($r, $θ, $φ, $t; to = Cartesian3)).allocs == 0
@@ -143,8 +141,6 @@ end
         r = GSM(1, 2, 3)
         B_true = [-548.8914669609419, -572.8115580345975, -319.8510173486891]
         @test model(r, t) ≈ B_true
-        @info @b $model($r, $t)
-
         # Test (GSM, Spherical) input
         rθφ = car2sph(r)
         in_csys = (GSM, Spherical)
@@ -163,7 +159,7 @@ end
 end
 
 @testitem "LazyPoly" begin
-    using GeoCotrans: LazyPoly, LinearInterp
+    using GeoCotrans: LinearInterp
     p = LinearInterp([1, 2], [3, 4], 0.5)
     @test p == [2.5, 4.0]
     @test eltype(p) == Float64

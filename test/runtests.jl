@@ -237,6 +237,8 @@ end
     f = GSW([-416.5, -44.6, 0.5])
     @test transform(GSM => f, [6.61, -6.56, -0.68], t) ≈ [5.88, -7.21, -0.84] atol = 0.02
     @test rotation(f => f, t) ≈ I
+    R32 = @inferred rotation(GSE => GSW(Float32[-416.5, -44.6, 0.5]), t)
+    @test R32 ≈ rotation(GSE => GSW(Float64.(Float32[-416.5, -44.6, 0.5])), t) rtol = 1.0e-14
     @test dipole_tilt(t, f) ≈ 0.0560 atol = 1.0e-4
     @test dipole_tilt(t, GSM) == dipole_tilt(t)
 end
