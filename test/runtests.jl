@@ -212,7 +212,7 @@ end
     using GeoCotrans: at, SA, MagneticFieldModel
 
     struct GSMLinear <: MagneticFieldModel end
-    GeoCotrans.native_csys(::GSMLinear) = (GSM, Cartesian3)
+    GeoCotrans.frame(::GSMLinear) = GSM
     GeoCotrans.evalmodel(::GSMLinear, x, y, z, t) = SA[x, 2y, 3z]
 
     t = DateTime(2001, 1, 1, 2, 3, 4)

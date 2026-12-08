@@ -3,18 +3,15 @@
 
 Supertype of field models, called as `model(𝐫, t; from, to)` and summed with `+`.
 Single-position calls return a [`FrameVector`](@ref) in the output basis.
-Subtypes define [`native_csys`](@ref)`(m)` and `evalmodel(m, x₁, x₂, x₃, t)`, and optionally [`freeze`](@ref)`(m, t)`.
+Subtypes define [`frame`](@ref)`(m)` and [`evalmodel`](@ref)`(m, x₁, x₂, x₃, t)`,
+and optionally [`representation`](@ref)`(m)` (default `Cartesian3`) and [`freeze`](@ref)`(m, t)`.
 """
 abstract type MagneticFieldModel end
 
 function evalmodel end
 
-"""
-    native_csys(model)
-
-Default `(frame, representation)` of untagged input; every model defines it.
-"""
-function native_csys end
+representation(::MagneticFieldModel) = Cartesian3
+_model_csys(m) = (frame(m), representation(m))
 
 """Precompute time-dependent state at `t`."""
 freeze(model, t) = model
@@ -25,11 +22,11 @@ freeze(model, t) = model
 Bind `model` to `t`, precomputing time-only state and the rotation from `from` to the model's frame.
 """
 function at(model, t, from = nothing)
-    csys = _csys(from, native_csys(model))
+    csys = _csys(from, _model_csys(model))
     f = csys[1]
     _require_frame(f)
     m = freeze(model, t)
-    mf = native_csys(m)[1]
+    mf = frame(m)
     # decided by type so `R` is inferable
     R = Base.issingletontype(typeof(f)) && mf === f ? I : rotation(f, mf, t)
     return At(m, csys, R, t)
@@ -45,12 +42,13 @@ end
 (a::At)(𝐫; kw...) = _evaluate(a, 𝐫, a.t; kw...)
 (a::At)(x, y, z; kw...) = _evaluate(a, x, y, z, a.t; kw...)
 (a::At)(xs::_Batch; dim = nothing, kw...) = mapsamples(v -> a(_sample(v); kw...), xs; dim)
-native_csys(a::At) = a.csys
+frame(a::At) = a.csys[1]
+representation(a::At) = a.csys[2]
 eval_csys(a::At, from) = (a.csys[1], Cartesian3)
 # without rotation the model may read any representation of its frame
 eval_csys(a::At{<:Any, <:Any, <:UniformScaling}, from) = eval_csys(a.model, from)
 function evalmodel(a::At, r::AbstractRepresentation, 𝐫, ::Any; kw...)
-    csys = (native_csys(a.model)[1], r)
+    csys = (frame(a.model), r)
     return transpose(a.R) * _evaluate(a.model, a.R * SVector{3}(_components(𝐫)), a.t; from = csys, to = csys, kw...)
 end
 Base.show(io::IO, a::At) = print(io, "at(", a.model, ", ", a.t, ", ", a.csys[1], ")")
@@ -62,7 +60,7 @@ reference_radius(a::At) = reference_radius(a.model)
 @inline (m::MagneticFieldModel)(𝐫, t = nothing; kw...) = _evaluate(m, 𝐫, t; kw...)
 
 @inline function _evaluate(m, 𝐫, t; from = nothing, to = nothing, scale = nothing, kw...)
-    from_csys = _pos_csys(𝐫, _csys(from, native_csys(m)))
+    from_csys = _pos_csys(𝐫, _csys(from, _model_csys(m)))
     _require_frame(from_csys[1])
     to_csys = _csys(to, from_csys)
     𝐫 = _sample(𝐫)
@@ -100,7 +98,7 @@ function evaluate_model(model, pos, t, from, out; kw...)
     return _rotate(_local_frame(csys..., model_pos), out, SVector{3}(B), t)
 end
 
-eval_csys(model, from) = native_csys(model)
+eval_csys(model, from) = _model_csys(model)
 evalmodel(m, ::AbstractRepresentation, 𝐫, t; kw...) = evalmodel(m, _components(𝐫)..., t; kw...)
 
 "Sum of field models, each evaluated in its own coordinate system; untagged input defaults to that of the first term."
@@ -111,7 +109,8 @@ struct FieldSum{T} <: MagneticFieldModel
 end
 _terms(m::FieldSum) = m.models
 _terms(m) = (m,)
-native_csys(m::FieldSum) = native_csys(first(m.models))
-freeze(m::FieldSum, t) = FieldSum(map(x -> at(x, t, native_csys(m)[1]), m.models))
+frame(m::FieldSum) = frame(first(m.models))
+representation(m::FieldSum) = representation(first(m.models))
+freeze(m::FieldSum, t) = FieldSum(map(x -> at(x, t, frame(m)), m.models))
 evaluate_model(m::FieldSum, pos, t, from, out; kw...) = mapreduce(x -> evaluate_model(x, pos, t, from, out; kw...), +, m.models)
 Base.show(io::IO, m::FieldSum) = join(io, m.models, " + ")

@@ -70,7 +70,7 @@ end
 
     # model native to GSM: positions and field pass through the GSM transform
     struct GSMModel <: GeoCotrans.MagneticFieldModel end
-    GeoCotrans.native_csys(::GSMModel) = (GSM, Cartesian3)
+    GeoCotrans.frame(::GSMModel) = GSM
     GeoCotrans.evalmodel(::GSMModel, x, y, z, t) = IGRF()([x, y, z], t; from = GSM) + [0, 0, -20]
     model = GSMModel()
     tt = DateTime(2001, 1, 1, 2, 3, 4)
