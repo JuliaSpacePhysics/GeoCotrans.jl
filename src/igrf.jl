@@ -16,7 +16,7 @@ Magnetic field [nT] at position(s) `𝐫` and time(s) `t`.
 
 # Keyword Arguments
 - `from`: input coordinate system, a frame (`GSM`) or a `(frame, representation)` tuple.
-  Inferred from `𝐫` for tagged coordinates (`FrameVector`, `SphericalPoint`, `GeodeticPoint`); defaults to `(GEO, Spherical)`.
+  Inferred from `𝐫` for tagged coordinates (`FrameVector`, `SphericalPoint`, `GeodeticPoint`); required for untagged inputs.
 - `to`: output coordinate system, defaults to `from`. Spherical gives `(Br, Bθ, Bφ)` in [`SphericalBasis`](@ref), geodetic `(Be, Bn, Bu)` in [`ENUBasis`](@ref).
 
 # Examples

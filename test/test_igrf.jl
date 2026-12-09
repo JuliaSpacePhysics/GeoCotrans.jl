@@ -8,6 +8,7 @@
     @test_throws DomainError m(p, DateTime(2030, 1, 2))
     @test_throws DomainError m(p, DateTime(1964, 12, 31))
     @test_throws ArgumentError m(GEO(3.0, 0.0, 0.0))
+    @test_throws ArgumentError m([1.0, 0.5, 0.5], DateTime(2020))
 end
 
 @testitem "SphericalHarmonicModel" begin
@@ -48,6 +49,7 @@ end
     @test_throws ArgumentError m(SphericalPoint(GSM, x, θ, φ), t; from = GEO)
     @test SphericalPoint(GSM, x, θ, φ) ≈ SphericalPoint(GSM, uconvert(u"m", x), θ, φ)
     @test m([x, 0u"km", 2x], t; from = GSM) ≈ m(GSM(r, 0.0, 2r), t)
+    @test_throws ArgumentError m([x, 0u"km", 2x], t)
     @test_throws ArgumentError m([x, 0u"km", 2x], t; from = (GSM, Spherical))
     @test m(GeodeticPoint(60.0, 5.0, 100.0u"km"), t) ≈ m(GeodeticPoint(60.0, 5.0, 100.0), t)
     @test transform(GSM, GeodeticPoint(60.0, 5.0, 500.0u"m"), t) ≈ transform(GSM, GeodeticPoint(60.0, 5.0, 0.5), t)
@@ -55,9 +57,9 @@ end
     @test m(gsw(x, 0u"km", 2x), t) ≈ m(gsw(r, 0.0, 2r), t)
     @test_throws ArgumentError m(gsw(x, 0u"km", 2x), t; from = GEO)
     @test (@inferred SphericalBasis(GSM(x, -x, 2x))) ≈ SphericalBasis(GSM(r, -r, 2r))
-    a = GeoCotrans.at(m, t)
+    a = GeoCotrans.at(m, t; from = GEO)
     @test a(SphericalPoint(GEO, uconvert(u"m", x), θ, φ)) ≈ m(SphericalPoint(GEO, r, θ, φ), t)
-    @test a([x, 0u"km", 2x]) ≈ m([x, 0u"km", 2x], t)
+    @test a([x, 0u"km", 2x]) ≈ m(GEO(r, 0.0, 2r), t)
 end
 
 @testitem "evalsph is -∇V" begin

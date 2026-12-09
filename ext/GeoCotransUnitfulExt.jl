@@ -1,6 +1,6 @@
 module GeoCotransUnitfulExt
 
-using GeoCotrans: Cartesian3, FrameVector, SphericalPoint, frame, reference_radius, _merge_csys
+using GeoCotrans: Cartesian3, FrameVector, SphericalPoint, reference_radius, _default_csys, _merge_csys
 import GeoCotrans: _evaluate, _gdz_meridian
 using Unitful: Length, NoUnits, ustrip, @u_str
 
@@ -17,7 +17,7 @@ _evaluate(m, x::Union{SphericalPoint{<:Any, <:Length}, FrameVector{<:Any, <:Leng
     _evaluate(m, _radii(x, reference_radius(m)), t; kw...)
 
 function _evaluate(m, 𝐫::AbstractVector{<:Length}, t; from = nothing, kw...)
-    return _evaluate(m, _radii(𝐫, reference_radius(m)), t; from = _merge_csys(from, (nothing, Cartesian3), (frame(m), Cartesian3)), kw...)
+    return _evaluate(m, _radii(𝐫, reference_radius(m)), t; from = _merge_csys(from, (nothing, Cartesian3), _default_csys(m)), kw...)
 end
 
 end

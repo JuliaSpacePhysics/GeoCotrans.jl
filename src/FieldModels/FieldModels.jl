@@ -17,7 +17,6 @@ returning the magnetic field components in that coordinate system's local basis.
 function evalmodel end
 
 representation(::MagneticFieldModel) = Cartesian3
-_model_csys(m) = (frame(m), representation(m))
 
 """Precompute time-dependent state at `t`."""
 freeze(model, t) = model
@@ -25,13 +24,14 @@ freeze(model, t) = model
 """
     at(model, t; from = nothing) -> callable `(𝐫; from, to)`
 
-Bind `model` to `t`, precomputing time-only state and the rotation from `from` to the model's frame.
+Bind `model` to `t`, precomputing time-only state and (when `from` is given) the rotation from `from` to the model's frame.
 """
 function at(model, t; from = nothing)
-    csys = _csys(from, _model_csys(model))
+    m = freeze(model, t)
+    isnothing(from) && return At(m, nothing, I, t)
+    csys = _csys(from)
     f = csys[1]
     _require_frame(f)
-    m = freeze(model, t)
     mf = frame(m)
     # decided by type so `R` is inferable
     R = Base.issingletontype(typeof(f)) && mf === f ? I : rotation(f, mf, t)
@@ -47,8 +47,8 @@ end
 
 (a::At)(𝐫; kw...) = _evaluate(a, 𝐫, a.t; kw...)
 (a::At)(xs::_Batch; dim = nothing, kw...) = mapsamples(v -> a(_sample(v); kw...), xs; dim)
-frame(a::At) = a.csys[1]
-representation(a::At) = a.csys[2]
+_default_csys(::MagneticFieldModel) = (nothing, Cartesian3)
+_default_csys(a::At) = something(a.csys, (nothing, Cartesian3))
 evaluate_model(a::At{<:Any, <:Any, <:UniformScaling}, pos, ::Any, from, out; kw...) =
     evaluate_model(a.model, pos, a.t, from, out; kw...)
 
@@ -67,7 +67,13 @@ function evaluate_model(a::At, pos, ::Any, from, out; kw...)
     end
     return evaluate_model(a.model, pos, a.t, from, out; kw...)
 end
-Base.show(io::IO, a::At) = print(io, "at(", a.model, ", ", a.t, "; from = ", a.csys[2] === Cartesian3 ? a.csys[1] : a.csys, ")")
+function Base.show(io::IO, a::At)
+    print(io, "at(", a.model, ", ", a.t)
+    if !isnothing(a.csys)
+        print(io, "; from = ", a.csys[2] === Cartesian3 ? a.csys[1] : a.csys)
+    end
+    return print(io, ")")
+end
 
 """Length unit in km or as a Unitful length. Models defining it accept Unitful positions."""
 function reference_radius end
@@ -76,7 +82,7 @@ reference_radius(a::At) = reference_radius(a.model)
 @inline (m::MagneticFieldModel)(𝐫, t = nothing; kw...) = _evaluate(m, 𝐫, t; kw...)
 
 @inline function _evaluate(m, 𝐫, t; from = nothing, to = nothing, kw...)
-    from_csys = _pos_csys(𝐫, from, _model_csys(m))
+    from_csys = _pos_csys(𝐫, from, _default_csys(m))
     _require_frame(from_csys[1])
     to_csys = _csys(to, from_csys)
     pos = _sample(𝐫)
@@ -90,9 +96,9 @@ _components(𝐫) = 𝐫
 @inline (m::MagneticFieldModel)(A::AbstractMatrix; dim = nothing, kw...) = m(A, times(A, dim); dim, kw...)
 # one time: bind it once with `at`, which hoists time-only work; per-sample times evaluate directly, as `at` costs more than one evaluation
 @inline function (m::MagneticFieldModel)(xs::_Batch, ts = nothing; dim = nothing, from = nothing, kw...)
-    csys = _samples_csys(unwrap(xs), from, _model_csys(m))
+    csys = _samples_csys(unwrap(xs), from)
     return _map_samples(xs, ts; dim, pointwise = (v, t) -> m(v, t; from, kw...)) do t
-        a = at(m, t; from = isnothing(csys) ? from : csys)
+        a = at(m, t; from = csys)
         v -> a(v; from, kw...)
     end
 end
@@ -107,10 +113,10 @@ function evaluate_model(model, pos, t, from, out; kw...)
     return _rotate(_local_frame(csys..., model_pos), out, SVector{3}(B), t)
 end
 
-eval_csys(model, from) = _model_csys(model)
+eval_csys(model, from) = (frame(model), representation(model))
 evalmodel(m, ::AbstractRepresentation, 𝐫, t; kw...) = evalmodel(m, _components(𝐫)..., t; kw...)
 
-"Sum of field models, each evaluated in its own coordinate system; untagged input defaults to that of the first term."
+"Sum of field models, each evaluated in its own coordinate system."
 Base.:+(a::MagneticFieldModel, b::MagneticFieldModel) = FieldSum((_terms(a)..., _terms(b)...))
 
 struct FieldSum{T} <: MagneticFieldModel
@@ -118,8 +124,14 @@ struct FieldSum{T} <: MagneticFieldModel
 end
 _terms(m::FieldSum) = m.models
 _terms(m) = (m,)
-frame(m::FieldSum) = frame(first(m.models))
-representation(m::FieldSum) = representation(first(m.models))
-freeze(m::FieldSum, t) = FieldSum(map(x -> at(x, t; from = frame(m)), m.models))
+frame(m::FieldSum) = (f = frame(first(m.models)); all(x -> frame(x) == f, m.models) ? f : nothing)
+representation(m::FieldSum) = (r = representation(first(m.models)); all(x -> representation(x) == r, m.models) ? r : nothing)
+freeze(m::FieldSum, t) = FieldSum(map(x -> freeze(x, t), m.models))
+function at(m::FieldSum, t; from = nothing)
+    isnothing(from) && return At(freeze(m, t), nothing, I, t)
+    csys = _csys(from)
+    _require_frame(csys[1])
+    return At(FieldSum(map(x -> at(x, t; from = csys), m.models)), csys, I, t)
+end
 evaluate_model(m::FieldSum, pos, t, from, out; kw...) = mapreduce(x -> evaluate_model(x, pos, t, from, out; kw...), +, m.models)
 Base.show(io::IO, m::FieldSum) = join(io, m.models, " + ")

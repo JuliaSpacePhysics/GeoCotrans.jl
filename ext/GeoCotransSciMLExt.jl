@@ -1,6 +1,6 @@
 module GeoCotransSciMLExt
 using SciMLBase
-using GeoCotrans: IGRF, at, frame, transform, Cartesian3, FrameVector, _pos_csys
+using GeoCotrans: IGRF, at, transform, Cartesian3, FrameVector, _pos_csys
 using StaticArrays
 using LinearAlgebra: normalize, norm
 
@@ -9,8 +9,7 @@ import GeoCotrans: trace, find_magequator
 # Integrate in Cartesian `from` with the model at `t`
 function frozen_field(model, pos, t, from)
     SV3 = SVector{3,Float64}
-    native = (frame(model), Cartesian3)  # untagged positions: Cartesian in the model's frame
-    from = _pos_csys(pos, from, native)
+    from = _pos_csys(pos, from)
     csys = (from[1], Cartesian3)
     m = at(model, t; from = from[1])
     u0 = SV3(transform(from => csys, pos, t))

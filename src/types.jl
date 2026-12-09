@@ -220,7 +220,7 @@ end
 
 _csys(x, default = (nothing, Cartesian3)) = _merge_csys(x, (nothing, nothing), default)
 _pos_csys(x::_Tagged, from = nothing, _ = nothing) = _merge_csys(from, (frame(x), representation(x)))
-_pos_csys(_, from, default) = _csys(from, default)
+_pos_csys(_, from, default = (nothing, Cartesian3)) = _csys(from, default)
 """
     representation(x) :: AbstractRepresentation or Nothing
 

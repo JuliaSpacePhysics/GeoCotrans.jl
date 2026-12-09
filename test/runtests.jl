@@ -197,7 +197,7 @@ end
     t = DateTime(2001, 1, 1, 2, 3, 4)
     x = GSM(3.0, 0.0, 1.0)
     @test at(IGRF(), t)(x) ≈ IGRF()(x, t)
-    @test at(IGRF(), t)([3.0, 1.0, 0.5]) ≈ IGRF()([3.0, 1.0, 0.5], t)  # untagged: the model's representation
+    @test_throws ArgumentError at(IGRF(), t)([3.0, 1.0, 0.5])
     @test at(IGRF(), t; from = GSM)(x; to = GEO) ≈ IGRF()(x, t; to = GEO)
     a = at(IGRF(), t; from = GSM)
     @test a([3.0, 0.0, 1.0]) ≈ IGRF()(x, t)
@@ -211,11 +211,13 @@ end
     @test_throws DimensionMismatch a(ones(4, 2); dim = 2)
     @test a(permutedims(A); dim = 1) ≈ permutedims(expected)
     @test IGRF()([GSM(c) for c in eachcol(A)], t) ≈ eachcol(expected)
+    @test IGRF()([s, SphericalPoint(GEO, 3.0, 0.5, 1.0)], t; from = Spherical) ≈ [IGRF()(s, t), IGRF()(SphericalPoint(GEO, 3.0, 0.5, 1.0), t)]
+    @test_throws ArgumentError IGRF()(A, t; dim = 2)
 end
 
 @testitem "model sum" begin
     using Dates
-    using GeoCotrans: at, SA, MagneticFieldModel
+    using GeoCotrans: at, frame, representation, SA, MagneticFieldModel
 
     struct GSMLinear <: MagneticFieldModel end
     GeoCotrans.frame(::GSMLinear) = GSM
@@ -226,7 +228,10 @@ end
     s = m + l + m
     terms(r, t; kw...) = 2 * m(r, t; kw...) + l(r, t; kw...)
     r = [1.2, 0.3, -0.5]
-    @test s(r, t) ≈ terms(r, t; from = (GEO, Spherical))  # untagged: the first term's csys
+    @test isnothing(frame(s)) && isnothing(representation(s))
+    @test frame(m + m) === GEO && representation(m + m) === Spherical
+    @test_throws ArgumentError s(r, t)
+    @test (m + l)(GSM(r...), t) ≈ (l + m)(GSM(r...), t)
     @test s(GSM(r...), t; to = (GEO, Spherical)) ≈ terms(GSM(r...), t; to = (GEO, Spherical))
     @test at(s, t; from = GSM)(r; to = GEO) ≈ terms(r, t; from = GSM, to = GEO)
     A = [r [3.0, 0.0, 1.0]]

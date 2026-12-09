@@ -9,7 +9,7 @@ Returns an `ODESolution` where `sol.u` holds Cartesian positions [Re] in the fra
 - `dir = 1`: `+1` parallel to B, `-1` anti-parallel
 - `rmin = 1.0`, `rmax = 10.0`: inner and outer radial boundaries [Re]
 - `maxs = 100.0`: maximum arc length [Re]
-- `from`: input coordinate system (defaults to `pos`'s frame if tagged, else Cartesian in `model`'s frame)
+- `from`: input coordinate system (inferred from `pos` if tagged, required for untagged positions)
 - Additional keyword arguments are forwarded to `solve` (any `callback` is combined with the radial boundaries)
 
 # Example

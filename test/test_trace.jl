@@ -43,6 +43,7 @@
         sol = trace(GEO(GeoCotrans.gdz2car(g)), t, Tsit5())
         @test trace(g, t, Tsit5()).u[end] ≈ sol.u[end]
         @test trace(collect(Tuple(g)), t, Tsit5(); from = Geodetic).u[end] ≈ sol.u[end]
+        @test_throws ArgumentError trace([3.0, 0.0, 0.0], t, Tsit5())
         @test_throws ArgumentError trace(GEO(3.0, 0.0, 0.0), t, Tsit5(); dir = 2)
     end
 end
