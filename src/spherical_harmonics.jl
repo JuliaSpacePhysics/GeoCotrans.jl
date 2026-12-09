@@ -240,7 +240,7 @@ struct TimeVaryingGaussCoefficients{T, P <: Tuple}
     function TimeVaryingGaussCoefficients(epochs::Vector{T}, pieces::Vector{P}) where {T, P <: Tuple}
         length(epochs) >= 2 || throw(ArgumentError("at least two epochs are required"))
         length(pieces) == length(epochs) - 1 || throw(DimensionMismatch("need one piece per interval between epochs"))
-        issorted(epochs) || throw(ArgumentError("epochs must be sorted"))
+        all(i -> epochs[i] < epochs[i + 1], 1:(length(epochs) - 1)) || throw(ArgumentError("epochs must be strictly increasing"))
         allequal(size(c.g) for p in pieces for c in p) || throw(DimensionMismatch("coefficient sets must have the same size"))
         return new{T, P}(epochs, pieces)
     end

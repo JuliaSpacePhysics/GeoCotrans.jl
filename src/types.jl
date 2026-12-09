@@ -1,5 +1,10 @@
+"Supertype of 3D vector bases (reference frames and local bases)."
 abstract type AbstractBasis end
+
+"Supertype of geocentric reference frames (positions and vectors)."
 abstract type AbstractReferenceFrame <: AbstractBasis end
+
+"Supertype of coordinate representations (`Cartesian3`, `Spherical`, `Geodetic`)."
 abstract type AbstractRepresentation end
 
 "Supertype of non-Cartesian tagged positions"
@@ -11,6 +16,7 @@ struct Frame{S} <: AbstractReferenceFrame end
 "Named singleton coordinate representation (e.g. `Spherical = Representation{:Spherical}()`)."
 struct Representation{S} <: AbstractRepresentation end
 
+"Cartesian `(x, y, z)` coordinate representation."
 const Cartesian3 = Representation{:Cartesian3}()
 
 "Spherical `(r, θ colatitude [rad], φ east longitude [rad])` coordinate representation."

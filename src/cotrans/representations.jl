@@ -53,7 +53,7 @@ Geodetic `(lat [deg], lon [deg], alt [km])` to spherical GEO `(r [Re], θ [rad],
 """
 function gdz2sph(lat, lon, alt)
     ρ, z = _gdz_meridian(lat, alt)
-    return SA[hypot(ρ, z) / R🜨, atan(ρ, z), deg2rad(lon)]
+    return SA[hypot(ρ, z) / R🜨, atan(ρ, z), deg2rad(mod(lon, 360))]
 end
 gdz2sph(r) = gdz2sph(r...)
 gdz2sph(g::GeodeticPoint) = gdz2sph(g.lat, g.lon, g.alt)

@@ -124,6 +124,7 @@ end
     @test 𝐫 ≈ [0.4998961951811961, 0.043735250018097305, 0.8633345576875061]
     @test norm(𝐫) ≈ 1.0 rtol = 1.0e-2
     @test gdz2sph(lat, lon, alt) ≈ car2sph(𝐫)
+    @test gdz2sph(60, -5, 0) ≈ car2sph(gdz2car(60, -5, 0))
     # CoordRefSystems 0.21: `convert(Spherical, convert(Cartesian, GeodeticLatLonAlt{WGS84{2139}}(60, 5, 0)))`, r in R🜨
     @test gdz2sph(lat, lon, alt) ≈ [0.998576755461624, 0.5265121463723058, deg2rad(5)] rtol = 1.0e-12
     for gdz in ([60, 5, 0], [90, 0, 100], [-90, 0, 100])

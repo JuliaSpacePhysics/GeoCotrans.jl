@@ -1,5 +1,13 @@
-# Frames defined by `parent_frame(f)` and `rotation_from_parent(f, t)`.
-# `rotation_from_parent` returns an `SMatrix{3, 3}` of eltype at least Float64
+"Parent frame in the rotation graph"
+function parent_frame end
+
+"""
+    rotation_from_parent(f::AbstractBasis, t) :: SMatrix{3, 3}
+
+Rotation matrix from `parent_frame(f)` to `f` at time `t`.
+"""
+function rotation_from_parent end
+
 _depth(::Frame) = 0
 _depth(f::AbstractBasis) = _depth(parent_frame(f)) + 1
 
