@@ -3,9 +3,10 @@
     m = IGRF()
     # 2025–2030: IGRF-14 secular variation, g10 changes by 12.6 nT/yr
     @test GeoCotrans.freeze(m, DateTime(2027, 7, 2, 12)).coeffs.g[2] ≈ -29350.0 + 2.5 * 12.6 atol = 0.05
-    @test m(1.0, 0.5, 0.5, DateTime(2030)) isa AbstractVector
-    @test_throws DomainError m(1.0, 0.5, 0.5, DateTime(2030, 1, 2))
-    @test_throws DomainError m(1.0, 0.5, 0.5, DateTime(1964, 12, 31))
+    p = SphericalPoint(GEO, 1.0, 0.5, 0.5)
+    @test m(p, DateTime(2030)) isa AbstractVector
+    @test_throws DomainError m(p, DateTime(2030, 1, 2))
+    @test_throws DomainError m(p, DateTime(1964, 12, 31))
     @test_throws ArgumentError m(GEO(3.0, 0.0, 0.0))
 end
 
@@ -24,14 +25,15 @@ end
     @test_throws BoundsError packed.coeffs[1, 2]
     @test_throws BoundsError IGRF_COEFFS(DateTime(2020))[14, 0]
     @test_throws ArgumentError GaussCoefficients(g[2:end], h[2:end])
-    B = IGRF()(1.0, 0.7, 2.0, Date(2015))
-    @test packed(1.0, 0.7, 2.0) ≈ B
-    @test matrix(1.0, 0.7, 2.0) ≈ B
+    p = SphericalPoint(GEO, 1.0, 0.7, 2.0)
+    B = IGRF()(p, Date(2015))
+    @test packed(p) ≈ B
+    @test matrix(p) ≈ B
 
-    snapshot(y) = SphericalHarmonicModel("IGRF$y", GaussCoefficients(igrf_ga[y], igrf_ha[y]); earth...)(1.0, 0.7, 2.0)
+    snapshot(y) = SphericalHarmonicModel("IGRF$y", GaussCoefficients(igrf_ga[y], igrf_ha[y]); earth...)(p)
     t0, t, t1 = DateTime(2025), DateTime(2027, 7, 2, 12), DateTime(2030)
     α = (t - t0) / (t1 - t0)
-    @test IGRF()(1.0, 0.7, 2.0, t) ≈ (1 - α) * snapshot(2025) + α * snapshot(2030)
+    @test IGRF()(p, t) ≈ (1 - α) * snapshot(2025) + α * snapshot(2030)
 end
 
 @testitem "Unitful positions" begin
@@ -41,13 +43,12 @@ end
     r, θ, φ = 1.5, 0.7, 2.0
     x = r * R🜨 * u"km"
     m = IGRF()
-    @test m(uconvert(u"m", x), θ, φ, t) ≈ m(r, θ, φ, t)
-    @test m(x, θ, φ, t; from = GSM) ≈ m(r, θ, φ, t; from = (GSM, Spherical))
-    @test_throws ArgumentError m(x, θ, φ, t; from = Cartesian3)
-    @test m(x, 0u"km", 2x, t; from = GSM) ≈ m(r, 0.0, 2r, t; from = GSM)
-    @test m(SphericalPoint(GSM, x, θ, φ), t) ≈ m(r, θ, φ, t; from = (GSM, Spherical))
+    @test m(SphericalPoint(GEO, uconvert(u"m", x), θ, φ), t) ≈ m(SphericalPoint(GEO, r, θ, φ), t)
+    @test m(SphericalPoint(GSM, x, θ, φ), t) ≈ m([r, θ, φ], t; from = (GSM, Spherical))
     @test_throws ArgumentError m(SphericalPoint(GSM, x, θ, φ), t; from = GEO)
     @test SphericalPoint(GSM, x, θ, φ) ≈ SphericalPoint(GSM, uconvert(u"m", x), θ, φ)
+    @test m([x, 0u"km", 2x], t; from = GSM) ≈ m(GSM(r, 0.0, 2r), t)
+    @test_throws ArgumentError m([x, 0u"km", 2x], t; from = (GSM, Spherical))
     @test m(GeodeticPoint(60.0, 5.0, 100.0u"km"), t) ≈ m(GeodeticPoint(60.0, 5.0, 100.0), t)
     @test transform(GSM, GeodeticPoint(60.0, 5.0, 500.0u"m"), t) ≈ transform(GSM, GeodeticPoint(60.0, 5.0, 0.5), t)
     gsw = GSW([-400.0, -40.0, 0.0])
@@ -55,9 +56,8 @@ end
     @test_throws ArgumentError m(gsw(x, 0u"km", 2x), t; from = GEO)
     @test (@inferred SphericalBasis(GSM(x, -x, 2x))) ≈ SphericalBasis(GSM(r, -r, 2r))
     a = GeoCotrans.at(m, t)
-    @test a(uconvert(u"m", x), θ, φ) ≈ m(r, θ, φ, t)
+    @test a(SphericalPoint(GEO, uconvert(u"m", x), θ, φ)) ≈ m(SphericalPoint(GEO, r, θ, φ), t)
     @test a([x, 0u"km", 2x]) ≈ m([x, 0u"km", 2x], t)
-    @test_throws ArgumentError a(x, θ, φ; from = Cartesian3)
 end
 
 @testitem "evalsph is -∇V" begin
@@ -107,22 +107,23 @@ end
     φ = deg2rad(45)
     t = Date(2015)
     model = IGRF()
-    B = model(r, θ, φ, t)
+    p = SphericalPoint(GEO, r, θ, φ)
+    B = model(p, t)
     B_true = [-45469.44626375856, -21942.539310375545, 2933.49091800253]
     @test B ≈ B_true
-    @test IGRF(; degree = 1)(r, θ, φ, t) ≈ evalsph(freeze(model, t).coeffs, r, θ, φ, 1)
+    @test IGRF(; degree = 1)(p, t) ≈ evalsph(freeze(model, t).coeffs, r, θ, φ, 1)
     @test_throws ArgumentError IGRF(; degree = 14)
 
     # Cartesian output
-    @test model(r, θ, φ, t; to = Cartesian3) ≈ sph2car(B, [r, θ, φ])
-    @test (@b $model($r, $θ, $φ, $t; to = Cartesian3)).allocs == 0
+    @test model(p, t; to = Cartesian3) ≈ sph2car(B, [r, θ, φ])
+    @test (@b $model($p, $t; to = Cartesian3)).allocs == 0
 
     @testset "GeodeticPoint and Array input" begin
         𝐫 = GeodeticPoint(60.39299, 5.32415)
         t = Date(2021, 3, 28)
         B_true = [458.89660058, 14996.72893889, -49019.55372591]
         enu_expected(g) = let lat = g.lat, lon = g.lon, rθφ = gdz2sph(g)
-            B_car = sph2car(model(rθφ..., t), rθφ)
+            B_car = sph2car(model(SphericalPoint(GEO, rθφ), t), rθφ)
             e = [-sind(lon), cosd(lon), 0]
             n = [-sind(lat) * cosd(lon), -sind(lat) * sind(lon), cosd(lat)]
             u = [cosd(lat) * cosd(lon), cosd(lat) * sind(lon), sind(lat)]
@@ -155,7 +156,6 @@ end
         in_csys = (GSM, Spherical)
         @test model(rθφ, t; from = in_csys) ≈ car2sph(B_true, r)
         @test model(SphericalPoint(GSM, rθφ), t) ≈ car2sph(B_true, r)
-        @test model(SphericalPoint(GEO, 1.5, 0.5, 1.0), t) ≈ model(1.5, 0.5, 1.0, t)
     end
 
     @testset "Cartesian input on the polar axis" begin

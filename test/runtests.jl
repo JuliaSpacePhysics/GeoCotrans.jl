@@ -200,7 +200,7 @@ end
     @test at(IGRF(), t)([3.0, 1.0, 0.5]) ≈ IGRF()([3.0, 1.0, 0.5], t)  # untagged: the model's representation
     @test at(IGRF(), t, GSM)(x; to = GEO) ≈ IGRF()(x, t; to = GEO)
     a = at(IGRF(), t, GSM)
-    @test a(x...) ≈ IGRF()(x, t)
+    @test a([3.0, 0.0, 1.0]) ≈ IGRF()(x, t)
     @test a(GEO(1.5, 0.5, -0.5)) ≈ IGRF()(GEO(1.5, 0.5, -0.5), t)
     @test a(GEO(1.5, 0.5, -0.5); to = GSM) ≈ IGRF()(GEO(1.5, 0.5, -0.5), t; to = GSM)
     s = SphericalPoint(GSM, 3.0, 0.5, 1.0)

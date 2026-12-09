@@ -46,7 +46,6 @@ struct At{M, C, R, T}
 end
 
 (a::At)(𝐫; kw...) = _evaluate(a, 𝐫, a.t; kw...)
-(a::At)(x, y, z; kw...) = _evaluate(a, x, y, z, a.t; kw...)
 (a::At)(xs::_Batch; dim = nothing, kw...) = mapsamples(v -> a(_sample(v); kw...), xs; dim)
 frame(a::At) = a.csys[1]
 representation(a::At) = a.csys[2]
@@ -84,9 +83,6 @@ reference_radius(a::At) = reference_radius(a.model)
     out = to_csys[2] === Cartesian3 ? to_csys[1] : _local_frame(to_csys..., transform_position(from_csys..., to_csys..., pos, t))
     return FrameVector(out, evaluate_model(m, pos, t, from_csys, out; kw...))
 end
-
-@inline (m::MagneticFieldModel)(x, y, z, t = nothing; kw...) = _evaluate(m, x, y, z, t; kw...)
-@inline _evaluate(m, x, y, z, t; kw...) = _evaluate(m, SA[x, y, z], t; kw...)
 
 _components(c::AbstractPoint) = Tuple(c)
 _components(𝐫) = 𝐫
