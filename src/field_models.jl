@@ -93,9 +93,9 @@ end
 _components(c::_Tagged) = Tuple(c)
 _components(𝐫) = 𝐫
 
-@inline (m::MagneticFieldModel)(A::AbstractMatrix; dim = nothing, kw...) = m(A, times(A, dim); dim, kw...)
+@inline (m::MagneticFieldModel)(xs::_Batch; dim = nothing, kw...) = m(xs, _maybe_times(xs, dim); dim, kw...)
 # one time: bind it once with `at`, which hoists time-only work; per-sample times evaluate directly, as `at` costs more than one evaluation
-@inline function (m::MagneticFieldModel)(xs::_Batch, ts = nothing; dim = nothing, from = nothing, kw...)
+@inline function (m::MagneticFieldModel)(xs::_Batch, ts; dim = nothing, from = nothing, kw...)
     csys = _samples_csys(unwrap(xs), from)
     return _map_samples(xs, ts; dim, pointwise = (v, t) -> m(v, t; from, kw...)) do t
         a = at(m, t; from = csys)

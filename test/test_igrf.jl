@@ -30,6 +30,7 @@ end
     B = IGRF()(p, Date(2015))
     @test packed(p) ≈ B
     @test matrix(p) ≈ B
+    @test packed(hcat(collect(Tuple(p)), collect(Tuple(p))); dim = 2, from = (GEO, Spherical)) ≈ hcat(Vector(B), Vector(B))
 
     snapshot(y) = SphericalHarmonicModel("IGRF$y", GaussCoefficients(igrf_ga[y], igrf_ha[y]); earth...)(p)
     t0, t, t1 = DateTime(2025), DateTime(2027, 7, 2, 12), DateTime(2030)

@@ -2,12 +2,12 @@
 
 """
     get_mlt(pos, time; from)
-    get_mlt(pos::AbstractMatrix, [times]; dim, from)
+    get_mlt(pos, [times]; dim, from)
 
 Magnetic local time in hours, `[0, 24)`, of position(s) `pos`.
 `from` is inferred for tagged coordinates ([`FrameVector`](@ref), [`SphericalPoint`](@ref), [`GeodeticPoint`](@ref)) and required for untagged inputs.
 """
-function get_mlt(pos, time; from = nothing)
+function get_mlt(pos, time = nothing; from = nothing)
     csys = _pos_csys(pos, from)
     return _mlt_converter(csys, time)(pos)
 end
@@ -24,7 +24,7 @@ function _mlt_converter((f, r), time)
     end
 end
 
-get_mlt(pos::AbstractMatrix; dim = nothing, kw...) = get_mlt(pos, times(pos, dim); dim, kw...)
+get_mlt(pos::_Batch; dim = nothing, kw...) = get_mlt(pos, _maybe_times(pos, dim); dim, kw...)
 function get_mlt(pos::_Batch, ts; dim = nothing, from = nothing)
     csys = _samples_csys(unwrap(pos), from)
     isnothing(csys) && return _map_samples(t -> x -> get_mlt(x, t; from), pos, ts; dim)

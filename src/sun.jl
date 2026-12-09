@@ -1,7 +1,11 @@
 # Russell (1971) series, as in SPEDAS/pyspedas `csundir` and GEOPACK `SUN`. Sun direction is good to ~0.01°.
 # GMST is within 0.0022° of IAU 1982, under the up-to-0.004° error of passing UTC as UT1.
 
+@noinline _throw_missing_time() =
+    throw(ArgumentError("time-dependent operation needs a time: pass `t`, or a container with a time axis"))
+
 # Days since JD 2415020.0 (1899-12-31T12:00), the series epoch.
+_days1900(::Nothing) = _throw_missing_time()
 _days1900(time) = Dates.value(DateTime(time) - DateTime(1899, 12, 31, 12)) / 86_400_000
 
 # Greenwich mean sidereal time in radians.

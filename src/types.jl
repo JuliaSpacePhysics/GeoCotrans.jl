@@ -91,7 +91,7 @@ _check_frame_match(expected, got) = expected == got || _throw_frame_mismatch(exp
     throw(ArgumentError("frame mismatch: expected $(repr(expected)), got $(repr(got))"))
 _same_frame(a::FrameVector, b::FrameVector) = a.frame == b.frame ? a.frame : _throw_same_frame(a.frame, b.frame)
 @noinline _throw_same_frame(fa, fb) =
-    throw(ArgumentError("frame mismatch: $(repr(fa)) vs $(repr(fb)); align with `transform(frame(a), b, t)`"))
+    throw(ArgumentError("frame mismatch: $(repr(fa)) vs $(repr(fb)); align with `transform($(repr(fa)), b, t)`"))
 
 Base.:+(a::FrameVector, b::FrameVector) = FrameVector(_same_frame(a, b), a.x + b.x, a.y + b.y, a.z + b.z)
 Base.:-(a::FrameVector, b::FrameVector) = FrameVector(_same_frame(a, b), a.x - b.x, a.y - b.y, a.z - b.z)
@@ -255,6 +255,7 @@ _spec(x) = _throw_unknown_frame(x)
 end
 
 _csys(x, default = (nothing, Cartesian3)) = _merge_csys(x, (nothing, nothing), default)
+_to_csys(to, f0) = (isnothing(to) && _throw_unknown_frame(to); _csys(to, (f0, Cartesian3)))
 _pos_csys(x::_Tagged, from = nothing, _ = nothing) = _merge_csys(from, (frame(x), representation(x)))
 _pos_csys(_, from, default = (nothing, Cartesian3)) = _csys(from, default)
 """

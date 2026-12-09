@@ -1,28 +1,26 @@
 export rotation, transform
 
 """
-    rotation(from => to, t)
+    rotation(from => to[, t])
 
 Rotation matrix taking vectors from reference frame `from` to `to` at time `t`, e.g. `rotation(GEI => GSM, t)`.
 """
 function rotation end
 
 rotation(::F, ::F, ::Any) where {F <: Frame} = one(SMatrix{3, 3, Float64})
-@inline rotation(p::Pair, t) = rotation(p.first, p.second, t)
+@inline rotation(p::Pair, t = nothing) = rotation(p.first, p.second, t)
 
 """
-    transform(from => to, x, t; dim)
-    transform(from => to, A; dim)
-    transform(to, x::Union{FrameVector, AbstractPoint}, t)
+    transform(from => to, x[, t]; dim)
+    transform(to, x[, t]; dim)
 
-Transform `x` from reference frame `from` to `to` at time(s) `t`, e.g. `transform(GEO => GSM, x, t)`.
-`from` can be omitted for tagged coordinates (`GEO(...)`, `GeodeticPoint(...)`, `SphericalPoint(...)`) and vectors of them; a given `from` must match.
-`from`/`to` may carry a representation, e.g. `Geodetic => GSM` or `GSM => (GSE, Spherical)`; otherwise components are Cartesian.
+Transform `x` from `from` to `to` at time(s) `t`, e.g. `transform(GEO => GSM, x, t)`.
+Tagged coordinates (and vectors of them) carry their own `from`; if given, it must match.
 
-For batched inputs and time arguments, see the [`GeoCotrans`](@ref) conventions.
+`from` and `to` can be a frame (Cartesian), a representation, or a `(frame, representation)` pair;
+an unspecified `to` frame is the source frame (`transform(Spherical, x)`), except that `Geodetic` implies `GEO`.
 
-Vectors transform by the frames' rotation only. Velocities and electric fields
-between frames rotating relative to each other also need `Ω × r` and `u × B` terms.
+Vectors transform by rotation only; velocities and electric fields between rotating frames also need `Ω × r` and `u × B` terms.
 """
 function transform end
 
@@ -69,22 +67,30 @@ for A in FRAME_NAMES, B in FRAME_NAMES
     @eval rotation(::Frame{$(QuoteNode(A))}, ::Frame{$(QuoteNode(B))}, t) = $R
 end
 
-@inline transform(To, x::_Tagged, t) = transform(nothing => To, x, t)
+@inline function _pair_csys(p::Pair)
+    c0 = _csys(p.first)
+    return c0, _to_csys(p.second, c0[1])
+end
 
-@inline function transform(p::Pair, x::_Tagged, t)
-    c0, c1 = _pos_csys(x, p.first), _csys(p.second)
+@inline transform(To, x::_Tagged, t = nothing) = transform(nothing => To, x, t)
+
+@inline function transform(p::Pair, x::_Tagged, t = nothing)
+    c0 = _pos_csys(x, p.first)
+    c1 = _to_csys(p.second, c0[1])
     return _tagged(c1..., _converter(c0, c1, t)(x))
 end
 
-@inline transform(To, x::_SampleVector, t) = _transform_tagged(To, x, t)
+@inline transform(To, x::_SampleVector, t; dim = nothing) = _transform_tagged(To, x, t; dim)
+@inline transform(To, x::_SampleVector; dim = nothing) = _transform_tagged(To, x, _maybe_times(x, dim); dim)
 
 # one converter when the element type fixes the coordinate system, else per sample
-@inline function _transform_tagged(spec, x, t)
+@inline function _transform_tagged(spec, x, t; dim = nothing)
     c0 = _eltype_csys(eltype(unwrap(x)))
-    isnothing(c0) && return _map_samples(t -> v -> transform(spec, v, t), x, t)
+    isnothing(c0) && return _map_samples(t -> v -> transform(spec, v, t), x, t; dim)
     from, to = spec isa Pair ? spec : (nothing, spec)
-    c0, c1 = _merge_csys(from, c0), _csys(to)
-    return _map_samples(x, t) do t
+    c0 = _merge_csys(from, c0)
+    c1 = _to_csys(to, c0[1])
+    return _map_samples(x, t; dim) do t
         g = _converter(c0, c1, t)
         v -> _tagged(c1..., g(v))
     end
@@ -95,7 +101,7 @@ _tagged(f, ::Representation{:Spherical}, x) = SphericalPoint(f, x)
 _tagged(::Frame{:GEO}, ::Representation{:Geodetic}, x) = GeodeticPoint(x[1], x[2], x[3])
 
 # per-sample map of components from `(f0, r0)` to `(f1, r1)` at time `t`
-@inline _converter(p::Pair, t) = _converter(_csys(p.first), _csys(p.second), t)
+@inline _converter(p::Pair, t) = _converter(_pair_csys(p)..., t)
 @inline function _converter((f0, r0), (f1, r1), t)
     # non-Cartesian representations are positions, so neither endpoint may be a vector-only basis
     (r0 !== Cartesian3 || r1 !== Cartesian3) && (_require_frame(f0); _require_frame(f1))
@@ -103,20 +109,21 @@ _tagged(::Frame{:GEO}, ::Representation{:Geodetic}, x) = GeodeticPoint(x[1], x[2
     return x -> from_cartesian(r1, R * to_cartesian(r0, x))
 end
 
-@inline transform(p::Pair, x, t) = _apply(_converter(p, t), x)
-transform(p::Pair, x::Tuple, t) = transform(p, SVector(x), t)
+@inline transform(p::Pair, x, t = nothing) = _apply(_converter(p, t), x)
+transform(p::Pair, x::Tuple, t = nothing) = transform(p, SVector(x), t)
 _apply(g, x) = g(x)
 _apply(g, x::AbstractArray) = rebuild(x, g(unwrap(x)))
 
 # resolve specs once, outside the per-sample loop
-function transform(p::Pair, x::_SampleVector, t)
-    _may_have_tags(unwrap(x)) && return _transform_tagged(p, x, t)
-    c0, c1 = _csys(p.first), _csys(p.second)
-    return _map_samples(t -> _converter(c0, c1, t), x, t)
+function transform(p::Pair, x::_SampleVector, t; dim = nothing)
+    _may_have_tags(unwrap(x)) && return _transform_tagged(p, x, t; dim)
+    c0, c1 = _pair_csys(p)
+    return _map_samples(t -> _converter(c0, c1, t), x, t; dim)
 end
+transform(p::Pair, x::_SampleVector; dim = nothing) = transform(p, x, _maybe_times(x, dim); dim)
 
 @inline function transform(p::Pair, A::AbstractMatrix, t; dim = nothing)
-    c0, c1 = _csys(p.first), _csys(p.second)
+    c0, c1 = _pair_csys(p)
     bt = Base.broadcastable(t)
     # Cartesian at one time: rotate all samples in one product
     if isempty(axes(bt)) && c0[2] === Cartesian3 && c1[2] === Cartesian3
@@ -128,8 +135,8 @@ end
     return _map_samples(t -> _converter(c0, c1, t), A, t; dim)
 end
 
-# containers carrying their own times (e.g. DimArray, KeyedArray)
-@inline transform(p::Pair, A::AbstractMatrix; dim=nothing) = transform(p, A, times(A, dim); dim)
+# containers carrying their own times (e.g. DimArray, KeyedArray) or time-independent transforms
+@inline transform(p::Pair, A::AbstractMatrix; dim = nothing) = transform(p, A, _maybe_times(A, dim); dim)
 
 for F1 in FRAME_NAMES, F2 in FRAME_NAMES
     F1 == F2 && continue
@@ -137,11 +144,11 @@ for F1 in FRAME_NAMES, F2 in FRAME_NAMES
     func = Symbol(a, "2", b)
     from_text = chopsuffix(FrameDescriptions[F1], " reference frame.")
     to_text = chopsuffix(FrameDescriptions[F2], " reference frame.")
-    doc = """$(func)(x, t)
+    doc = """$(func)(x[, t])
 
     Transforms coordinate(s) `x` from $(from_text) to $(to_text) reference frame at time(s) `t`.
 
-    Equivalent to [`transform`](@ref)`($F1 => $F2, x, t)`.
+    Equivalent to [`transform`](@ref)`($F1 => $F2, x[, t])`.
     """
     @eval $func(x, t; kw...) = transform($F1 => $F2, x, t; kw...)
     @eval $func(A; kw...) = transform($F1 => $F2, A; kw...)

@@ -5,7 +5,8 @@ Transformations between geocentric reference frames, IGRF-14 geomagnetic field, 
 
 - Positions: Cartesian `(x, y, z)` in Earth radii (`R🜨 = 6371.2 km`); spherical `(r [Re], θ colatitude [rad], φ east longitude [rad])`; [`GeodeticPoint`](@ref) `(lat [deg], lon [deg], alt [km])`.
 - Field models take positions in units of their reference radius (Re for IGRF). With Unitful loaded, positions may also use length units (`r`, Cartesian `x, y, z`, or `GeodeticPoint` `alt`).
-- Batched input accepts a vector of samples or a matrix. For a plain matrix, pass `dim=1` for one sample per row or `dim=2` for one sample per column. Supply one time for all samples or one per sample. A container with a declared time axis can infer `dim`, and a matrix with time coordinates can also supply the times.
+- Batched input accepts a vector of samples or a matrix. For a plain matrix, pass `dim=1` for one sample per row or `dim=2` for one sample per column. Supply one time for all samples or one per sample. A container with a declared time axis can infer `dim`, and a container with time coordinates can also supply the times.
+- Omit `t` when the input supplies its times or the operation is time-independent (e.g. `transform(GEO => Geodetic, x)`, local-basis rotations).
 
 ## Reference frames
 
@@ -51,7 +52,7 @@ module GeoCotrans
 using Dates
 using LinearAlgebra
 using StaticArrays
-using TimeseriesUtilities: mapsamples, rebuild, resolve_dim, times, unwrap
+using TimeseriesUtilities: axiskeys, mapsamples, rebuild, resolve_dim, unwrap
 export Spherical, Cartesian3, Geodetic
 export FrameVector, SphericalPoint, GeodeticPoint
 export get_mlt

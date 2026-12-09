@@ -14,6 +14,11 @@ _sample_out(_, v) = v
 
 const _SampleVector = AbstractVector{<:Union{AbstractVector, _Tagged}}
 const _Batch = Union{_SampleVector, AbstractMatrix}
+# Times from the sample axis when it holds time values
+function _maybe_times(x, dim)
+    k = axiskeys(x, resolve_dim(x, dim))
+    return k isa AbstractVector{<:Dates.AbstractTime} ? k : nothing
+end
 
 # A wide vector element type can hide frame tags. Matrix samples are always component slices.
 _may_have_tags(U::AbstractVector) = typeintersect(eltype(U), _Tagged) !== Union{}

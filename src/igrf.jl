@@ -10,7 +10,7 @@ from 1965 to 2030, linearly interpolated in time. Valid for years 1965–2030 (e
 Truncate the spherical harmonic expansion with `degree` / `order` (e.g. `IGRF(; degree = 1)` for dipole).
 
     m(𝐫, t; from, to) :: FrameVector
-    m(R::AbstractMatrix, [times]; dim, kw...)
+    m(R, [times]; dim, kw...)
 
 Magnetic field [nT] at position(s) `𝐫` and time(s) `t`.
 

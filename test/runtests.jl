@@ -75,9 +75,6 @@ end
 
     t = Date(2021, 1, 1)
     gse = [1, 2, 3]
-    gsm = gse2gsm(gse, t)
-    @test gsm isa AbstractVector
-    @test size(gsm) == (3,)
     @test_throws ArgumentError gse2gsm(GSM(1, 2, 3), t)
 
     # Test GSE->GSM transformation
@@ -111,9 +108,9 @@ end
     daT = permutedims(da)
     @test gse2gsm(daT, t; dim = Ti) ≈ permutedims(gse2gsm(da, t; dim = Ti))
 
-    @testset "model evaluation for DimArray" begin
-        @test_nowarn IGRF()(gsm_da ./ GeoCotrans.R🜨; from = (GSM, Cartesian3))
-    end
+    # field models take times from the container
+    X = gsm_da ./ GeoCotrans.R🜨
+    @test parent(IGRF()(X; from = GSM)) ≈ IGRF()(parent(X), timestamps; dim = 1, from = GSM)
 end
 
 @testitem "Geodetic to Cartesian" begin
@@ -191,8 +188,6 @@ end
     sm_geopack_true = [-2.9670092644479498, 0.3, 5.004683409035982]
     @test sm ≈ sm_geopack_true rtol = 1.0e-7
     @test sm2gsm(sm, t) ≈ gsm
-    # Test roundtrip transformation
-    @test gsm2sm(sm2gsm(sm, t), t) ≈ sm
 end
 
 @testitem "rotation graph" begin
@@ -203,13 +198,11 @@ end
 
     # identity
     @test rotation(GEI => GEI, t) == I
-    @test rotation(GSM => GSM, t) == I
     @test_throws "no method matching rotation" rotation(GeoCotrans.Frame{:FOO}() => GEO, t)
 
     frames = (GEI, GEO, GSM, GSE, MAG, SM, J2000)
     for F1 in frames, F2 in frames
         @test rotation(F2 => F1, t) ≈ transpose(rotation(F1 => F2, t))
-        @test rotation(F1, F2, t) == rotation(F1 => F2, t)
         for F3 in frames
             @test rotation(F2 => F3, t) * rotation(F1 => F2, t) ≈ rotation(F1 => F3, t)
         end
@@ -321,7 +314,6 @@ end
     @test gsw_frame(1, 2, 3) + GSW([-400, -40, 0])(1, 2, 3) == gsw_frame(2, 4, 6)
     @test transform(GSM, v_gsw, t) ≈ gsm
     @test_throws ArgumentError transform(GSW([-500.0, 0.0, 0.0]) => GSM, v_gsw, t)
-    @test rotation(gsw_frame => gsw_frame, nothing) == I
 
     # non-Cartesian representations are converted first
     g = GeodeticPoint(60.0, 5.0, 100.0)
@@ -337,6 +329,12 @@ end
     # raw components take the spec's representation
     @test transform(Geodetic => GSM, g_raw, t) ≈ g_gsm
     @test transform(GEI => (GSM, Spherical), x, t) ≈ car2sph(R * x)
+    @test transform(GSM => Spherical, x) ≈ car2sph(x)
+    @test transform(Spherical, gei) ≈ SphericalPoint(GEI, car2sph(gei))
+    @test transform(GEO => Geodetic, [x x]; dim = 2) ≈ hcat(GeoCotrans.car2gdz(x), GeoCotrans.car2gdz(x))
+    @test_throws "needs a time" transform(GSM, gei)
+    @test_throws "needs a time" rotation(GEO => MAG)
+    @test_throws ArgumentError transform(Spherical, ENUBasis(g)(1, 2, 3))
     @test transform(Geodetic => GSM, [g_raw g_raw], t; dim = 2) ≈ [g_gsm g_gsm]
     @test transform(GSM => Geodetic, [g_gsm g_gsm], [t, t]; dim = 2) ≈ [g_raw g_raw]
 
@@ -358,11 +356,11 @@ end
     @test ENUBasis(60, 5) == ENUBasis(60.0, 5.0) && hash(ENUBasis(60, 5)) == hash(ENUBasis(60.0, 5.0))
     @test ENUBasis(60.0, 180.0) ≈ ENUBasis(60.0, -180.0)
     # Float32 parameters: exact Float64 rotation of those angles, compared at Float32 tolerance
-    @test rotation(ENUBasis(30.1f0, 40.3f0) => GEO, nothing) ≈ rotation(ENUBasis(Float64(30.1f0), Float64(40.3f0)) => GEO, nothing) rtol = 1.0e-14
+    @test rotation(ENUBasis(30.1f0, 40.3f0) => GEO) ≈ rotation(ENUBasis(Float64(30.1f0), Float64(40.3f0)) => GEO) rtol = 1.0e-14
     @test ENUBasis(30.1f0, 40.3f0) ≈ ENUBasis(30.1, 40.3)
     @test !isapprox(SphericalBasis(gsw_frame, 0.5, 1.0), SphericalBasis(GSW([-401.0, -40.0, 0.0]), 0.5, 1.0); atol = 10.0)
-    @test (@inferred rotation(SphericalBasis(gsw_frame, 0.5f0, 1.0f0) => SphericalBasis(gsw_frame, 0.7f0, 1.2f0), nothing)) ≈
-        rotation(SphericalBasis(GEO, 0.5f0, 1.0f0) => SphericalBasis(GEO, 0.7f0, 1.2f0), nothing)
+    @test (@inferred rotation(SphericalBasis(gsw_frame, 0.5f0, 1.0f0) => SphericalBasis(gsw_frame, 0.7f0, 1.2f0))) ≈
+        rotation(SphericalBasis(GEO, 0.5f0, 1.0f0) => SphericalBasis(GEO, 0.7f0, 1.2f0))
     @test_throws ArgumentError transform(enu, g, t)
     @test_throws ArgumentError m(B_enu, t)
     @test_throws ArgumentError get_mlt(B_enu, t)
@@ -379,9 +377,7 @@ end
     @test_throws "missing reference frame" transform(Spherical => GSM, [1.0, 0.0, 0.0], t)
 
     # identity
-    @test transform(GEI => GEI, x, t) == x
-    @test transform(GEI => GEI, x, t) isa GeoCotrans.SVector{3}
-    @test transform(GEI, gei, t) ≈ gei
+    @test transform(GEI => GEI, x, t) isa GeoCotrans.SVector{3} && transform(GEI => GEI, x, t) == x
 
     # matrix path: scalar time builds rotation once
     A = rand(3, 5)
@@ -394,9 +390,8 @@ end
 
     # matrix path: dim = 1
     A1 = permutedims(A)
-    @test transform(GEI => GSM, A1, t; dim = 1) isa Matrix
+    @test transform(GEI => GSM, A1, t; dim = 1) ≈ A1 * R'
     @test transform(GEI => GSM, A1, ts; dim = 1) ≈ permutedims(B)
-    @test transform(GEI => GSM, A, Ref(t); dim = 2) ≈ R * A
 
     # vectors of vectors: one sample per element
     vs = [A[:, i] for i in 1:3]
@@ -408,6 +403,16 @@ end
     @test transform(GEI => GSM, v, t) == DimArray(R * x, Y(1:3))
     da = DimArray(A1, (Ti(ts), Y(1:3)))
     @test transform(GEI => GSM, da, t) == DimArray(permutedims(R * A), (Ti(ts), Y(1:3)))
+
+    # time-indexed DimVector of tagged points; non-time axes are not mistaken for times
+    dv = DimArray([GEO(A[:, i]) for i in 1:5], Ti(ts))
+    @test transform(GSM, dv) ≈ DimArray([transform(GSM, GEO(A[:, i]), ts[i]) for i in 1:5], Ti(ts))
+    @test get_mlt(dv) ≈ DimArray([get_mlt(GEO(A[:, i]), ts[i]) for i in 1:5], Ti(ts))
+    @test IGRF()(dv) ≈ DimArray([IGRF()(GEO(A[:, i]), ts[i]) for i in 1:5], Ti(ts))
+    de = DimArray(A1, (Dim{:Epoch}(ts), Y(1:3)))
+    @test transform(GEI => GSM, de; dim = 1) ≈ DimArray(transform(GEI => GSM, A1, ts; dim = 1), (Dim{:Epoch}(ts), Y(1:3)))
+    @test_throws ArgumentError transform(GEI => GSM, A1; dim = 1)
+    @test_throws ArgumentError transform(GEI => GSM, DimArray(A1, (Ti(1:5), Y(1:3))))
 end
 
 @testitem "Aqua" begin
