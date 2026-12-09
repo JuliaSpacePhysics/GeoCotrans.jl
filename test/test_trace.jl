@@ -44,8 +44,14 @@
         @test_throws ArgumentError trace([3.0, 0.0, 0.0], t, Tsit5())
         @test_throws ArgumentError trace(GEO(3.0, 0.0, 0.0), t, Tsit5(); dir = 2)
     end
-end
 
+    @testset "boundary start heading out of domain" begin
+        # northern mid-latitude on r = rmin: B points inward (dir = 1 exits immediately)
+        p_north = SphericalPoint(GEO, 1.0, deg2rad(35), 0.0)
+        sol_in = trace(p_north, t, Tsit5(); dir = 1, rmin = 1.0)
+        @test sol_in.t[end] == 0.0 && norm(sol_in.u[end]) ≈ 1.0
+    end
+end
 
 @testitem "find_magequator" begin
     using OrdinaryDiffEqTsit5, Dates, LinearAlgebra
@@ -58,9 +64,11 @@ end
     @test eq.pos ≈ GEO(3.6137059160487484, 0.7826024395774225, 0.06390538785274343) rtol = 1.0e-3
     @test eq.Bmin ≈ 567.5666905062388 rtol = 1.0e-3
 
-    # open field lines (incl. exactly on the z-axis) -> nothing
+    # open field lines (incl. z-axis) and boundary starts heading outward -> nothing
     @test isnothing(find_magequator(GEO(0.3, 0.0, 1.5), t, Tsit5()))
     @test isnothing(find_magequator(GEO(0.0, 0.0, 1.5), t, Tsit5()))
+    outer = GEO(3.0, 0.0, 0.5)
+    @test isnothing(find_magequator(outer, t, Tsit5(); rmax = norm(outer)))
 
     # model native to GSM: positions and field pass through the GSM transform
     struct GSMModel <: GeoCotrans.MagneticFieldModel end

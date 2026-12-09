@@ -2,15 +2,15 @@
     trace(pos, t, solver; kwargs...) :: ODESolution
 
 Trace the magnetic field line from `pos` at time `t` with a SciML ODE `solver`.
-Returns an `ODESolution` where `sol.u` holds Cartesian positions in the frame of `pos` (or `from`) and `sol.t` is arc length. Both use model radii.
+Returns an `ODESolution` with Cartesian `sol.u` in the frame of `pos` (or `from`) and arc length `sol.t`; all lengths are in model radii.
 
 # Keyword Arguments
 - `model = IGRF()`: magnetic field model
 - `dir = 1`: `+1` parallel to B, `-1` anti-parallel
-- `rmin = 1.0`, `rmax = 10.0`: inner and outer radial boundaries in model radii (`rmax = Inf` disables the outer boundary; WGS84 sea-level poles lie at ~0.9977 `R🜨`)
-- `maxs = 100.0`: maximum arc length in model radii
-- `from`: input coordinate system (inferred from `pos` if tagged, required for untagged positions)
-- Additional keyword arguments are forwarded to `solve` (any `callback` is combined with the radial boundaries)
+- `rmin = 1.0`, `rmax = 10.0`: radial boundaries (`rmax = Inf` disables outer; WGS84 sea-level poles lie at ~0.9977 `R🜨`)
+- `maxs = 100.0`: maximum arc length
+- `from`: input coordinate system (inferred if `pos` is tagged, required otherwise)
+- Extra kwargs are forwarded to `solve` (`callback` combines with radial boundaries)
 
 # Example
 ```julia
