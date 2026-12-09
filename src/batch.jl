@@ -16,10 +16,10 @@ const _Batch = Union{_SampleVector, AbstractMatrix}
 # A wide vector element type can hide frame tags. Matrix samples are always component slices.
 _may_have_tags(U::AbstractVector) = typeintersect(eltype(U), _Tagged) !== Union{}
 _may_have_tags(::AbstractMatrix) = false
-function _samples_csys(U, from, default = (nothing, Cartesian3))
+function _samples_csys(U, from)
     if _may_have_tags(U)
         csys = _eltype_csys(eltype(U))
         return isnothing(csys) ? nothing : _merge_csys(from, csys)
     end
-    return _csys(from, default)
+    return _csys(from)
 end

@@ -32,8 +32,8 @@ SUITE["igrf"]["batch-component-major"] = @benchmarkable IGRF()($POS_COMPONENT_MA
 
 SUITE["mlt"] = BenchmarkGroup()
 SUITE["mlt"]["scalar"] = @benchmarkable get_mlt($GEO_POS, $T0)
-SUITE["mlt"]["batch-time-major"] = @benchmarkable get_mlt($POS_TIME_MAJOR, $TIMES; dim = 1)
-SUITE["mlt"]["dimensionaldata"] = @benchmarkable get_mlt($POS_DIMARRAY)
+SUITE["mlt"]["batch-time-major"] = @benchmarkable get_mlt($POS_TIME_MAJOR, $TIMES; dim = 1, from = GEO)
+SUITE["mlt"]["dimensionaldata"] = @benchmarkable get_mlt($POS_DIMARRAY; from = GEO)
 
 SUITE["trace"] = BenchmarkGroup()
 SUITE["trace"]["igrf"] = @benchmarkable trace($(GEO(3.0, 0.0, 0.0)), $T0, $(Tsit5()))

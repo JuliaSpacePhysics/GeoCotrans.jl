@@ -8,7 +8,7 @@ function workload()
     ts = [dt, dt + Day(1)]
     geo2gsm(A, ts; dim = 2)
     IGRF()(A, ts; dim = 2, from = GSM)
-    get_mlt(A, ts; dim = 2)
+    get_mlt(A, ts; dim = 2, from = GEO)
     return
 end
 
