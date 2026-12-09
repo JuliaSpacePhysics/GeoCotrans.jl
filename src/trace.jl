@@ -1,39 +1,22 @@
 """
-    trace(pos, t, solver; kwargs...) :: ODESolution
+    trace(pos, t, solver; model=IGRF(), dir=1, from=nothing, rmin=1.0, rmax=10.0, maxs=100.0, kw...)
 
-Trace the magnetic field line from `pos` at time `t` with a SciML ODE `solver`.
-Returns an `ODESolution` with Cartesian `sol.u` in the frame of `pos` (or `from`) and arc length `sol.t`; all lengths are in model radii.
-
-# Keyword Arguments
-- `model = IGRF()`: magnetic field model
-- `dir = 1`: `+1` parallel to B, `-1` anti-parallel
-- `rmin = 1.0`, `rmax = 10.0`: radial boundaries (`rmax = Inf` disables outer; WGS84 sea-level poles lie at ~0.9977 `R🜨`)
-- `maxs = 100.0`: maximum arc length
-- `from`: input coordinate system (inferred if `pos` is tagged, required otherwise)
-- Extra kwargs are forwarded to `solve` (`callback` combines with radial boundaries)
-
-# Example
-```julia
-using GeoCotrans, OrdinaryDiffEqTsit5, Dates
-sol = trace(GEO(3.0, 0.0, 0.0), DateTime(2020, 1, 1), Tsit5())
-```
+Trace the magnetic field line from `pos` at `t` with a SciML ODE `solver`, returning an `ODESolution` sol (`sol.u` Cartesian in `pos`/`from`'s frame, `sol.t` arc length; lengths in model radii).
+`dir` is `±1` (parallel/anti-parallel to `B`); `rmax = Inf` disables the outer shell. Extra `kw` forward to `solve` (`callback` composes with `[rmin, rmax]`).
 """
 function trace end
 
 """
-    find_magequator(pos, t, solver; kwargs...) -> (; pos, Bmin, s) or nothing
+    find_footpoint(pos, t, solver; kw...) -> (; pos, s) or nothing
 
-Find the nearest local minimum of `|B|` (magnetic equator) along the field line through `pos` at time `t`.
+Trace to `rmin` along `dir`, returning `(; pos, s)` (`FrameVector`, arc length in model radii) or `nothing` if stopped before `rmin`. Accepts [`trace`](@ref) keywords.
+"""
+function find_footpoint end
 
-Returns `(; pos, Bmin, s)` where `pos` is a [`FrameVector`](@ref) in the input frame, `Bmin` is `|B|` [nT], and `s` is the signed arc length in model radii from the start (positive along B); returns `nothing` if a boundary (`rmin`, `rmax`, `maxs`) is reached first.
+"""
+    find_magequator(pos, t, solver; kw...) -> (; pos, Bmin, s) or nothing
 
-Accepts the same keyword arguments as [`trace`](@ref) (except `dir`).
-
-# Example
-```julia
-using GeoCotrans, OrdinaryDiffEqTsit5, Dates
-eq = find_magequator(GEO(3.0, 0.0, 0.5), DateTime(2020, 1, 1), Tsit5())
-eq.pos, eq.Bmin
-```
+Find the nearest local minimum of `|B|` along the field line through `pos` at `t`.
+Returns `(; pos, Bmin, s)` (`FrameVector`, `|B|` [nT], signed arc length positive along `B`) or `nothing` if a boundary is reached first. Accepts [`trace`](@ref) keywords except `dir`.
 """
 function find_magequator end

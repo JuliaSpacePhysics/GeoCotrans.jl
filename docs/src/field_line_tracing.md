@@ -123,5 +123,6 @@ fig
 
 ```@docs; canonical=false
 trace
+find_footpoint
 find_magequator
 ```

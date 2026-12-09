@@ -41,6 +41,7 @@ Transformations between geocentric reference frames, IGRF-14 geomagnetic field, 
 Requires an OrdinaryDiffEq solver package to be loaded (e.g. `using OrdinaryDiffEqTsit5`).
 
 - [`trace`](@ref)`(pos, t, solver; model, dir, rmin, rmax, maxs)`: integrate a field line.
+- [`find_footpoint`](@ref)`(pos, t, solver; dir, rmin, ...)`: trace to the inner boundary `rmin`.
 - [`find_magequator`](@ref)`(pos, t, solver)`: |B| minimum along the field line.
 
 ## References
@@ -56,7 +57,7 @@ using TimeseriesUtilities: axiskeys, mapsamples, rebuild, resolve_dim, unwrap
 export Spherical, Cartesian3, Geodetic
 export FrameVector, SphericalPoint, GeodeticPoint
 export get_mlt
-export trace, find_magequator
+export trace, find_footpoint, find_magequator
 VERSION >= v"1.11" && eval(Meta.parse("""
     public Frame, Representation, AbstractBasis, AbstractReferenceFrame, AbstractRepresentation, AbstractPoint,
         ENUBasis, SphericalBasis, parent_frame, rotation_from_parent,
@@ -84,7 +85,7 @@ include("workload.jl")
 
 function __init__()
     Base.Experimental.register_error_hint(MethodError) do io, exc, _, _
-        if (exc.f === trace || exc.f === find_magequator) && isnothing(Base.get_extension(GeoCotrans, :GeoCotransSciMLExt))
+        if (exc.f === trace || exc.f === find_footpoint || exc.f === find_magequator) && isnothing(Base.get_extension(GeoCotrans, :GeoCotransSciMLExt))
             print(io, "\nField line tracing requires a SciML ODE solver package, e.g. `using OrdinaryDiffEqTsit5`.")
         end
     end

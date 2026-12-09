@@ -26,6 +26,7 @@ using OrdinaryDiffEqTsit5, CairoMakie
 
 sol = trace(GEO(3.0, 0.0, 0.0), DateTime(2020, 1, 1), Tsit5()) # Trace from [3, 0, 0] Earth radii
 plot(sol; idxs = (1, 2)) # Equatorial plane (X-Y)
+find_footpoint(GEO(3.0, 0.0, 0.5), DateTime(2020, 1, 1), Tsit5(); dir = -1) # (; pos, s) at rmin, southern hemisphere
 ```
 
 ## API

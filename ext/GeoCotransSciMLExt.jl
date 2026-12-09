@@ -4,9 +4,10 @@ using GeoCotrans: IGRF, at, to_cartesian, FrameVector, _pos_csys
 using StaticArrays
 using LinearAlgebra: dot, normalize, norm
 
-import GeoCotrans: trace, find_magequator
+import GeoCotrans: trace, find_footpoint, find_magequator
 
-function trace_setup(model, pos, t, from, rmin, rmax, maxs)
+function trace_setup(model, pos, t, from, rmin, rmax, maxs; dir = 1)
+    dir in (1, -1) || throw(ArgumentError("dir must be 1 or -1, got $dir"))
     SV3 = SVector{3,Float64}
     from = _pos_csys(pos, from)
     m = at(model, t; from = from[1])
@@ -36,38 +37,40 @@ function leaves_domain(u0, B, dir, rmin, rmax)
         (r >= rmax - _boundary_tol(r) && radial > 0)
 end
 
-function boundary_callback(rmin, rmax)
+function boundary_callback(rmin, rmax, stop! = terminate!)
     rmin2, rmax2 = rmin^2, rmax^2
     function shell(u, t, integrator)
         r2 = sum(abs2, u)
         return min(r2 - rmin2, rmax2 - r2)
     end
-    return ContinuousCallback(shell, nothing, terminate!)
+    return ContinuousCallback(shell, nothing, stop!)
 end
 
-function solve_field_line(st, dir, solver, callbacks...; kw...)
+function solve_field_line(st, dir, solver, callbacks...; stop! = terminate!, kw...)
     (; u0, B, rmin, rmax, maxs) = st
     smax = leaves_domain(u0, B, dir, rmin, rmax) ? 0.0 : maxs
     # FullSpecialize avoids DiffEqBase AutoSpecialize callback type-erasure
     prob = ODEProblem{false,SciMLBase.FullSpecialize}(field_line_ode, u0, (0.0, smax), (B, float(dir)))
-    callback = CallbackSet(boundary_callback(rmin, rmax), callbacks...)
+    callback = CallbackSet(boundary_callback(rmin, rmax, stop!), callbacks...)
     return solve(prob, solver; callback, kw...)
 end
 
-function trace(
-    pos, t, solver;
-    model=IGRF(),
-    dir=1,
-    from=nothing,
-    rmin=1.0,
-    rmax=10.0,
-    maxs=100.0,
-    callback=nothing,
-    kwargs...
-)
-    dir in (1, -1) || throw(ArgumentError("dir must be 1 or -1, got $dir"))
-    st = trace_setup(model, pos, t, from, rmin, rmax, maxs)
-    return solve_field_line(st, dir, solver, callback; kwargs...)
+function trace(pos, t, solver; model=IGRF(), dir=1, from=nothing, rmin=1.0, rmax=10.0, maxs=100.0, callback=nothing, kw...)
+    st = trace_setup(model, pos, t, from, rmin, rmax, maxs; dir)
+    return solve_field_line(st, dir, solver, callback; kw...)
+end
+
+function find_footpoint(pos, t, solver; model=IGRF(), dir=1, from=nothing, rmin=1.0, rmax=10.0, maxs=100.0, callback=nothing, kw...)
+    st = trace_setup(model, pos, t, from, rmin, rmax, maxs; dir)
+    (; u0, B, F, rmin, rmax) = st
+    if leaves_domain(u0, B, dir, rmin, rmax)
+        r = norm(u0)
+        return r <= rmin + _boundary_tol(r) ? (; pos=FrameVector(F, u0), s=0.0) : nothing
+    end
+    hit = Ref(false)
+    stop!(integrator) = (r = norm(integrator.u); hit[] = abs(r - rmin) < abs(r - rmax); terminate!(integrator))
+    sol = solve_field_line(st, dir, solver, callback; stop!, save_everystep=false, kw...)
+    return hit[] ? (; pos=FrameVector(F, sol.u[end]), s=sol.t[end]) : nothing
 end
 
 function find_magequator(pos, t, solver; model=IGRF(), from=nothing, rmin=1.0, rmax=10.0, maxs=100.0, callback=nothing, kw...)
