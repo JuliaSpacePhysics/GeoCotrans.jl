@@ -7,13 +7,16 @@ using LinearAlgebra: normalize, norm
 import GeoCotrans: trace, find_magequator
 
 # Integrate in Cartesian `from` with the model at `t`
-function frozen_field(model, pos, t, from)
+function trace_setup(model, pos, t, from, rmin, rmax, maxs)
     SV3 = SVector{3,Float64}
     from = _pos_csys(pos, from)
     m = at(model, t; from = from[1])
     u0 = SV3(to_cartesian(from[2], pos))
+    rmin, rmax, maxs = Float64.((rmin, rmax, maxs))
+    0 <= rmin < rmax || throw(ArgumentError("expected 0 ≤ rmin < rmax, got [$rmin, $rmax]"))
+    check_start(u0, rmin, rmax)
     B = r -> SV3(m(r))
-    return u0, B, from[1]
+    return (; u0, B, F = from[1], rmin, rmax, maxs)
 end
 
 # du/ds = ±B̂(u), s = arc length
@@ -22,20 +25,22 @@ function field_line_ode(u, p, s)
     return sgn * normalize(B(u))
 end
 
-# boundaries trigger on crossings, which a start outside [rmin, rmax] never makes
+_boundary_tol(r) = 16 * eps(r)
+
 function check_start(u0, rmin, rmax)
     r = norm(u0)
-    rmin <= r <= rmax || throw(ArgumentError("start at r = $r Re is outside [rmin, rmax] = [$rmin, $rmax]"))
+    isfinite(r) && rmin - _boundary_tol(r) <= r <= rmax + _boundary_tol(r) ||
+        throw(ArgumentError("start at r = $r is outside [rmin, rmax] = [$rmin, $rmax]"))
 end
 
-boundary_callback(rmin, rmax) = ContinuousCallback(Shell(rmin, rmax), nothing, terminate!)
-
-struct Shell
-    rmin2::Float64
-    rmax2::Float64
-    Shell(rmin, rmax) = new(Float64(rmin)^2, Float64(rmax)^2)
+function boundary_callback(rmin, rmax)
+    rmin2, rmax2 = rmin^2, rmax^2
+    function shell(u, t, integrator)
+        r2 = sum(abs2, u)
+        return min(r2 - rmin2, rmax2 - r2)
+    end
+    return ContinuousCallback(shell, nothing, terminate!)
 end
-(cb::Shell)(u, t, integrator) = (r2 = sum(abs2, u); (r2 - cb.rmin2) * (cb.rmax2 - r2))
 
 function trace(
     pos, t, solver;
@@ -49,8 +54,7 @@ function trace(
     kwargs...
 )
     dir in (1, -1) || throw(ArgumentError("dir must be 1 or -1, got $dir"))
-    u0, B, _ = frozen_field(model, pos, t, from)
-    check_start(u0, rmin, rmax)
+    (; u0, B, rmin, rmax, maxs) = trace_setup(model, pos, t, from, rmin, rmax, maxs)
     # FullSpecialize: DiffEqBase >= 7.21.2 type-erases callbacks of AutoSpecialize problems
     # and calls them via invokelatest (~3x allocations per trace)
     prob = ODEProblem{false,SciMLBase.FullSpecialize}(field_line_ode, u0, (0.0, maxs), (B, float(dir)))
@@ -59,8 +63,7 @@ function trace(
 end
 
 function find_magequator(pos, t, solver; model=IGRF(), from=nothing, rmin=1.0, rmax=10.0, maxs=100.0, callback=nothing, kw...)
-    u0, B, F = frozen_field(model, pos, t, from)
-    check_start(u0, rmin, rmax)
+    (; u0, B, F, rmin, rmax, maxs) = trace_setup(model, pos, t, from, rmin, rmax, maxs)
     dBds = let B = B, ε = 1.0e-6
         u -> (Bu=B(u); nb=norm(Bu); (norm(B(u + (ε / nb) * Bu)) - nb) / ε)
     end

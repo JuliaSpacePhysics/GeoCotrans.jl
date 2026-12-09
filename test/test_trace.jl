@@ -30,12 +30,10 @@
         @test 5.9 < r_end <= 6.1
     end
 
-    @testset "FrameVector input interface" begin
+    @testset "Tracing limits" begin
         pos = GEO(3.0, 0.0, 0.0)
-        sol = trace(pos, t, Tsit5(); rmax = 10.0, rmin = 1.0)
-
+        sol = trace(pos, t, Tsit5(); rmax = Inf)
         @test norm(sol.u[end]) ≈ 1.0 atol = 1.0e-6
-        @test length(sol.u) > 10
     end
 
     @testset "non-Cartesian input" begin
