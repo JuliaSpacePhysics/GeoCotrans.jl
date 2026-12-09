@@ -29,7 +29,7 @@ end
     @test (frame(g), representation(g)) == (GEO, Geodetic)
     @test !(g isa AbstractVector)
     @test_throws UndefKeywordError GeodeticPoint(; alt = 5)
-    @test g == GeodeticPoint(0.0, 60.0, 5.0) && hash(g) == hash(GeodeticPoint(0.0, 60.0, 5.0))
+    @test g == GeodeticPoint(0.0, 60.0, 5.0) && isequal(g, GeodeticPoint(0.0, 60.0, 5.0)) && hash(g) == hash(GeodeticPoint(0.0, 60.0, 5.0))
     @test g != SphericalPoint(GEO, 0, 60, 5)
     @test !(SphericalPoint(GSM, 2, 0.5, 1) ≈ SphericalPoint(GEO, 2, 0.5, 1))
 

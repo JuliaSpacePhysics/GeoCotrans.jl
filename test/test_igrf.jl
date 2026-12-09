@@ -60,6 +60,10 @@ end
     a = GeoCotrans.at(m, t; from = GEO)
     @test a(SphericalPoint(GEO, uconvert(u"m", x), θ, φ)) ≈ m(SphericalPoint(GEO, r, θ, φ), t)
     @test a([x, 0u"km", 2x]) ≈ m(GEO(r, 0.0, 2r), t)
+    @test (m + m)(GEO(x, 0u"km", 2x), t) ≈ 2 * m(GEO(r, 0.0, 2r), t)
+    other = SphericalHarmonicModel("other", GeoCotrans.freeze(m, t).coeffs; radius = 1.0, frame = GEO)
+    @test isnothing(GeoCotrans.reference_radius(m + other))
+    @test_throws ArgumentError (m + other)(GEO(x, 0u"km", 2x), t)
 end
 
 @testitem "evalsph is -∇V" begin

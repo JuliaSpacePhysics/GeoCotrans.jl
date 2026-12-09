@@ -1,2 +1,2 @@
-- `igrf(args...)` → `IGRF()(args...)`; `igrf_B(r, θ, φ, t; max_degree = n)` → `IGRF(; degree = n)(r, θ, φ, t)`.
+- `igrf(args...)` → `IGRF()(args...)`; `igrf_B(r, θ, φ, t; max_degree = n)` → `IGRF(; degree = n)(SphericalPoint(GEO, r, θ, φ), t)`.
 - `get_igrf_coeffs(t)` / `get_igrf_coeffs!(g, h, t)` → `GeoCotrans.freeze(IGRF(), t).coeffs`.

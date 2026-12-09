@@ -13,11 +13,13 @@ _radii(s::SphericalPoint, R) = SphericalPoint(s.frame, _radii(s.r, R), s.θ, s.�
 
 _gdz_meridian(lat, alt::Length) = _gdz_meridian(lat, ustrip(u"km", alt))
 
+_req_radius(m) = @something reference_radius(m) throw(ArgumentError("$(typeof(m)) has no single reference_radius"))
+
 _evaluate(m, x::Union{SphericalPoint{<:Any, <:Length}, FrameVector{<:Any, <:Length}}, t; kw...) =
-    _evaluate(m, _radii(x, reference_radius(m)), t; kw...)
+    _evaluate(m, _radii(x, _req_radius(m)), t; kw...)
 
 function _evaluate(m, 𝐫::AbstractVector{<:Length}, t; from = nothing, kw...)
-    return _evaluate(m, _radii(𝐫, reference_radius(m)), t; from = _merge_csys(from, (nothing, Cartesian3), _default_csys(m)), kw...)
+    return _evaluate(m, _radii(𝐫, _req_radius(m)), t; from = _merge_csys(from, (nothing, Cartesian3), _default_csys(m)), kw...)
 end
 
 end

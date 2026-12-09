@@ -112,6 +112,8 @@ _promote_point(len, a, b) = (len, promote(a, b)...)
 Base.broadcastable(p::AbstractPoint) = Ref(p)
 Base.:(==)(a::AbstractPoint, b::AbstractPoint) =
     frame(a) == frame(b) && representation(a) == representation(b) && Tuple(a) == Tuple(b)
+Base.isequal(a::AbstractPoint, b::AbstractPoint) =
+    isequal(frame(a), frame(b)) && representation(a) === representation(b) && isequal(Tuple(a), Tuple(b))
 Base.hash(p::AbstractPoint, h::UInt) = hash(Tuple(p), hash(frame(p), hash(representation(p), h)))
 Base.isapprox(a::AbstractPoint, b::AbstractPoint; kw...) =
     isapprox(frame(a), frame(b)) && representation(a) == representation(b) && _tuple_isapprox(Tuple(a), Tuple(b); kw...)

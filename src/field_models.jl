@@ -75,8 +75,8 @@ function Base.show(io::IO, a::At)
     return print(io, ")")
 end
 
-"""Length unit in km or as a Unitful length. Models defining it accept Unitful positions."""
-function reference_radius end
+"""Length unit in km or as a Unitful length. Models defining it accept Unitful positions; returns `nothing` if undefined."""
+reference_radius(::Any) = nothing
 reference_radius(a::At) = reference_radius(a.model)
 
 @inline (m::MagneticFieldModel)(𝐫, t = nothing; kw...) = _evaluate(m, 𝐫, t; kw...)
@@ -124,8 +124,14 @@ struct FieldSum{T} <: MagneticFieldModel
 end
 _terms(m::FieldSum) = m.models
 _terms(m) = (m,)
-frame(m::FieldSum) = (f = frame(first(m.models)); all(x -> frame(x) == f, m.models) ? f : nothing)
-representation(m::FieldSum) = (r = representation(first(m.models)); all(x -> representation(x) == r, m.models) ? r : nothing)
+@static if VERSION >= v"1.11"
+    _common(f, xs) = allequal(f, xs) ? f(first(xs)) : nothing
+else
+    _common(f, xs) = (vs = map(f, xs); allequal(vs) ? first(vs) : nothing)
+end
+frame(m::FieldSum) = _common(frame, m.models)
+representation(m::FieldSum) = _common(representation, m.models)
+reference_radius(m::FieldSum) = _common(reference_radius, m.models)
 freeze(m::FieldSum, t) = FieldSum(map(x -> freeze(x, t), m.models))
 function at(m::FieldSum, t; from = nothing)
     isnothing(from) && return At(freeze(m, t), nothing, I, t)

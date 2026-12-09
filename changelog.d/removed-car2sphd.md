@@ -1,0 +1,1 @@
+- `car2sphd` and `sphd2car` are removed; use `car2sph` / `sph2car` (radians).

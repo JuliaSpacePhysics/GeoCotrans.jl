@@ -1,0 +1,1 @@
+- Untagged positions require explicit `from` in field models, `trace`, `find_magequator`, and `get_mlt` (no longer default to the model's frame or `GEO`).

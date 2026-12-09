@@ -123,6 +123,6 @@ _local_frame(f, ::Representation{:Spherical}, 𝐫) = ((_, θ, φ) = _components
 _local_frame(_, ::Representation{:Geodetic}, 𝐫) = ((lat, lon) = _components(𝐫); ENUBasis(lat, lon))
 
 function transform_position(f0, r0, f1, r1, 𝐫, t)
-    f0 == f1 && return r0 == r1 ? 𝐫 : from_cartesian(r1, to_cartesian(r0, 𝐫))
-    return transform((f0, r0) => (f1, r1), 𝐫, t)
+    f0 == f1 && r0 == r1 && return 𝐫
+    return from_cartesian(r1, _rotate(f0, f1, to_cartesian(r0, 𝐫), t))
 end

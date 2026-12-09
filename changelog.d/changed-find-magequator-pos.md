@@ -1,0 +1,1 @@
+- `find_magequator` returns `pos` as a `FrameVector` in the input frame instead of an untagged vector.

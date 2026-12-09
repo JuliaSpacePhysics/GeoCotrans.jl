@@ -1,0 +1,1 @@
+- 4-argument scalar call `model(x, y, z, t)` is removed; pass a coordinate (`SphericalPoint`, `FrameVector`, `GeodeticPoint`, or a 3-vector with `from`).
