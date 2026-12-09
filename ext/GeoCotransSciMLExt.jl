@@ -12,9 +12,9 @@ function frozen_field(model, pos, t, from)
     native = (frame(model), Cartesian3)  # untagged positions: Cartesian in the model's frame
     from = _pos_csys(pos, from, native)
     csys = (from[1], Cartesian3)
-    m = at(model, t, from[1])
+    m = at(model, t; from = from[1])
     u0 = SV3(transform(from => csys, pos, t))
-    B = r -> SV3(m(r; from=csys, to=csys))
+    B = r -> SV3(m(r))
     return u0, B, from[1]
 end
 

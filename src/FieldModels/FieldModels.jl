@@ -23,11 +23,11 @@ _model_csys(m) = (frame(m), representation(m))
 freeze(model, t) = model
 
 """
-    at(model, t[, from]) -> callable `(𝐫; from, to)`
+    at(model, t; from = nothing) -> callable `(𝐫; from, to)`
 
 Bind `model` to `t`, precomputing time-only state and the rotation from `from` to the model's frame.
 """
-function at(model, t, from = nothing)
+function at(model, t; from = nothing)
     csys = _csys(from, _model_csys(model))
     f = csys[1]
     _require_frame(f)
@@ -67,7 +67,7 @@ function evaluate_model(a::At, pos, ::Any, from, out; kw...)
     end
     return evaluate_model(a.model, pos, a.t, from, out; kw...)
 end
-Base.show(io::IO, a::At) = print(io, "at(", a.model, ", ", a.t, ", ", a.csys[1], ")")
+Base.show(io::IO, a::At) = print(io, "at(", a.model, ", ", a.t, "; from = ", a.csys[2] === Cartesian3 ? a.csys[1] : a.csys, ")")
 
 """Length unit in km or as a Unitful length. Models defining it accept Unitful positions."""
 function reference_radius end
@@ -92,7 +92,7 @@ _components(𝐫) = 𝐫
 @inline function (m::MagneticFieldModel)(xs::_Batch, ts = nothing; dim = nothing, from = nothing, kw...)
     csys = _samples_csys(unwrap(xs), from, _model_csys(m))
     return _map_samples(xs, ts; dim, pointwise = (v, t) -> m(v, t; from, kw...)) do t
-        a = at(m, t, isnothing(csys) ? from : csys)
+        a = at(m, t; from = isnothing(csys) ? from : csys)
         v -> a(v; from, kw...)
     end
 end
@@ -120,6 +120,6 @@ _terms(m::FieldSum) = m.models
 _terms(m) = (m,)
 frame(m::FieldSum) = frame(first(m.models))
 representation(m::FieldSum) = representation(first(m.models))
-freeze(m::FieldSum, t) = FieldSum(map(x -> at(x, t, frame(m)), m.models))
+freeze(m::FieldSum, t) = FieldSum(map(x -> at(x, t; from = frame(m)), m.models))
 evaluate_model(m::FieldSum, pos, t, from, out; kw...) = mapreduce(x -> evaluate_model(x, pos, t, from, out; kw...), +, m.models)
 Base.show(io::IO, m::FieldSum) = join(io, m.models, " + ")

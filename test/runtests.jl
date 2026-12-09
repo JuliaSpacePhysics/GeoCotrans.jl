@@ -198,8 +198,8 @@ end
     x = GSM(3.0, 0.0, 1.0)
     @test at(IGRF(), t)(x) ≈ IGRF()(x, t)
     @test at(IGRF(), t)([3.0, 1.0, 0.5]) ≈ IGRF()([3.0, 1.0, 0.5], t)  # untagged: the model's representation
-    @test at(IGRF(), t, GSM)(x; to = GEO) ≈ IGRF()(x, t; to = GEO)
-    a = at(IGRF(), t, GSM)
+    @test at(IGRF(), t; from = GSM)(x; to = GEO) ≈ IGRF()(x, t; to = GEO)
+    a = at(IGRF(), t; from = GSM)
     @test a([3.0, 0.0, 1.0]) ≈ IGRF()(x, t)
     @test a(GEO(1.5, 0.5, -0.5)) ≈ IGRF()(GEO(1.5, 0.5, -0.5), t)
     @test a(GEO(1.5, 0.5, -0.5); to = GSM) ≈ IGRF()(GEO(1.5, 0.5, -0.5), t; to = GSM)
@@ -228,7 +228,7 @@ end
     r = [1.2, 0.3, -0.5]
     @test s(r, t) ≈ terms(r, t; from = (GEO, Spherical))  # untagged: the first term's csys
     @test s(GSM(r...), t; to = (GEO, Spherical)) ≈ terms(GSM(r...), t; to = (GEO, Spherical))
-    @test at(s, t, GSM)(r; from = GSM, to = GEO) ≈ terms(r, t; from = GSM, to = GEO)
+    @test at(s, t; from = GSM)(r; to = GEO) ≈ terms(r, t; from = GSM, to = GEO)
     A = [r [3.0, 0.0, 1.0]]
     @test s(A, [t, t]; dim = 2, from = GSM) ≈ reduce(hcat, [terms(p, t; from = GSM) for p in eachcol(A)])
 end
