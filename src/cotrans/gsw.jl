@@ -8,7 +8,7 @@ struct GSW{T} <: AbstractReferenceFrame
     v::SVector{3, T}
 end
 
-GSW(v) = GSW(SVector{3}(v))
+GSW(v) = (_pos_csys(v, (GSE, Cartesian3)); GSW(SVector{3}(v)))
 Base.show(io::IO, gsw::GSW) = print(io, "GSW(", gsw.v, ")")
 
 # by value so frames built from Int, Float64 or -0.0 parameters are the same frame

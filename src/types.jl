@@ -36,30 +36,49 @@ _require_frame(b::AbstractBasis) = throw(ArgumentError("$(repr(b)) is a vector b
 """
     FrameVector(frame, x, y, z)
 
-Cartesian 3-vector (position or field vector) tagged with reference frame `frame`.
-Frame callables build it directly: `GEO(x, y, z)`, `GSM(x, y, z)`.
+Cartesian 3-vector tagged with reference frame or basis `frame`.
 
-Operations that commute with rotations keep the tag: `+`, `-`, scalar `*` and `/`, `×`, `normalize`;
-`⋅`, `norm` give scalars.
-Other operations (broadcasting, `M * v`, …) act on components and return an untagged `SVector`.
+Supports within-frame 3D vector algebra (mixing frames throws) and broadcasts as a scalar.
+Not an `AbstractVector`: access components via `v.x`/`v.y`/`v.z` or `v[i]`, or extract with `SVector(v)`, `Vector(v)`, or `Tuple(v)`.
 """
-struct FrameVector{F <: AbstractBasis, T} <: StaticVector{3, T}
+struct FrameVector{F <: AbstractBasis, T}
     frame::F
     x::T
     y::T
     z::T
 end
+# Standalone value type (not `<: AbstractVector`): a FrameVector's identity includes its frame
+# and it is a single datum for broadcasting, whereas AbstractArray assumes element-only equality
+# and elementwise broadcasting/algebra across Base and LinearAlgebra.
 
 FrameVector(f::AbstractBasis, x, y, z) = FrameVector(f, promote(x, y, z)...)
-FrameVector(f::AbstractBasis, v) = FrameVector(f, v[1], v[2], v[3])
+function FrameVector(f::AbstractBasis, v)
+    _pos_csys(v, (f, Cartesian3))
+    length(v) == 3 || throw(DimensionMismatch("expected 3 components, got $(length(v))"))
+    return FrameVector(f, v[1], v[2], v[3])
+end
 
-Base.@propagate_inbounds function Base.getindex(v::FrameVector, i::Int)
+Base.promote_rule(::Type{FrameVector{F, T1}}, ::Type{FrameVector{F, T2}}) where {F <: AbstractBasis, T1, T2} =
+    FrameVector{F, promote_type(T1, T2)}
+Base.convert(::Type{FrameVector{F, T}}, v::FrameVector{F}) where {F <: AbstractBasis, T} =
+    FrameVector{F, T}(v.frame, convert(T, v.x), convert(T, v.y), convert(T, v.z))
+
+Base.Tuple(v::FrameVector) = (v.x, v.y, v.z)
+(::Type{SA})(v::FrameVector) where {SA <: SVector} = SA(Tuple(v))
+Base.Vector(v::FrameVector) = [v.x, v.y, v.z]
+Base.Vector{T}(v::FrameVector) where {T} = T[v.x, v.y, v.z]
+Base.eltype(::Type{FrameVector{F, T}}) where {F, T} = T
+Base.length(::FrameVector) = 3
+Base.firstindex(::FrameVector) = 1
+Base.lastindex(::FrameVector) = 3
+Base.iterate(v::FrameVector, state...) = iterate(Tuple(v), state...)
+Base.broadcastable(v::FrameVector) = Ref(v)
+
+Base.@propagate_inbounds function Base.getindex(v::FrameVector, i::Integer)
     @boundscheck 1 <= i <= 3 || throw(BoundsError(v, i))
     return i == 1 ? v.x : i == 2 ? v.y : v.z
 end
-_svec(v::FrameVector) = SVector(v.x, v.y, v.z)
-# the type alone hides a frame's parameters (`GSW(v)`, `ENUBasis(lat, lon)`)
-Base.summary(io::IO, v::FrameVector) = print(io, "3-element FrameVector in ", v.frame, " (", eltype(v), ")")
+Base.show(io::IO, v::FrameVector) = print(io, v.frame, "(", v.x, ", ", v.y, ", ", v.z, ")")
 
 _check_frame_match(expected, got) = expected == got || _throw_frame_mismatch(expected, got)
 @noinline _throw_frame_mismatch(expected, got) =
@@ -68,19 +87,29 @@ _same_frame(a::FrameVector, b::FrameVector) = a.frame == b.frame ? a.frame : _th
 @noinline _throw_same_frame(fa, fb) =
     throw(ArgumentError("frame mismatch: $(repr(fa)) vs $(repr(fb)); align with `transform(frame(a), b, t)`"))
 
-Base.:+(a::FrameVector, b::FrameVector) = FrameVector(_same_frame(a, b), _svec(a) + _svec(b))
-Base.:-(a::FrameVector, b::FrameVector) = FrameVector(_same_frame(a, b), _svec(a) - _svec(b))
-Base.:-(v::FrameVector) = FrameVector(v.frame, -_svec(v))
-Base.:*(s::Number, v::FrameVector) = FrameVector(v.frame, s * _svec(v))
-Base.:*(v::FrameVector, s::Number) = FrameVector(v.frame, _svec(v) * s)
-Base.:/(v::FrameVector, s::Number) = FrameVector(v.frame, _svec(v) / s)
-LinearAlgebra.dot(a::FrameVector, b::FrameVector) = (_same_frame(a, b); dot(_svec(a), _svec(b)))
-LinearAlgebra.cross(a::FrameVector, b::FrameVector) = FrameVector(_same_frame(a, b), cross(_svec(a), _svec(b)))
-LinearAlgebra.normalize(v::FrameVector) = FrameVector(v.frame, normalize(_svec(v)))
+Base.:+(a::FrameVector, b::FrameVector) = FrameVector(_same_frame(a, b), a.x + b.x, a.y + b.y, a.z + b.z)
+Base.:-(a::FrameVector, b::FrameVector) = FrameVector(_same_frame(a, b), a.x - b.x, a.y - b.y, a.z - b.z)
+Base.:+(v::FrameVector) = v
+Base.:-(v::FrameVector) = FrameVector(v.frame, -v.x, -v.y, -v.z)
+Base.:*(s::Number, v::FrameVector) = FrameVector(v.frame, s * v.x, s * v.y, s * v.z)
+Base.:*(v::FrameVector, s::Number) = FrameVector(v.frame, v.x * s, v.y * s, v.z * s)
+Base.:/(v::FrameVector, s::Number) = FrameVector(v.frame, v.x / s, v.y / s, v.z / s)
+LinearAlgebra.dot(a::FrameVector, b::FrameVector) = (_same_frame(a, b); dot(SVector(a), SVector(b)))
+# Generic dot accepts iterables and would silently discard a lone frame tag.
+LinearAlgebra.dot(a::FrameVector, b) = _throw_untagged_dot()
+LinearAlgebra.dot(a, b::FrameVector) = _throw_untagged_dot()
+@noinline _throw_untagged_dot() = throw(ArgumentError("dot requires two tagged vectors in the same frame; tag the other operand or extract components with SVector(v)"))
+LinearAlgebra.cross(a::FrameVector, b::FrameVector) = FrameVector(_same_frame(a, b), cross(SVector(a), SVector(b)))
+LinearAlgebra.norm(v::FrameVector, p::Real = 2) = norm(SVector(v), p)
+LinearAlgebra.normalize(v::FrameVector, p::Real = 2) = FrameVector(v.frame, normalize(SVector(v), p))
+Base.zero(v::FrameVector) = FrameVector(v.frame, zero(v.x), zero(v.y), zero(v.z))
+Base.zero(::Type{FrameVector{F, T}}) where {F <: AbstractBasis, T} =
+    Base.issingletontype(F) ? FrameVector(F(), zero(T), zero(T), zero(T)) : throw(MethodError(zero, (FrameVector{F, T},)))
 
-Base.:(==)(a::FrameVector, b::FrameVector) = a.frame == b.frame && _svec(a) == _svec(b)
-Base.isequal(a::FrameVector, b::FrameVector) = isequal(a.frame, b.frame) && isequal(_svec(a), _svec(b))
-Base.isapprox(a::FrameVector, b::FrameVector; kw...) = isapprox(a.frame, b.frame) && isapprox(_svec(a), _svec(b); kw...)
+Base.:(==)(a::FrameVector, b::FrameVector) = a.frame == b.frame && Tuple(a) == Tuple(b)
+Base.isequal(a::FrameVector, b::FrameVector) = isequal(a.frame, b.frame) && isequal(Tuple(a), Tuple(b))
+Base.hash(v::FrameVector, h::UInt) = hash(Tuple(v), hash(v.frame, h))
+Base.isapprox(a::FrameVector, b::FrameVector; kw...) = isapprox(a.frame, b.frame) && isapprox(SVector(a), SVector(b); kw...)
 
 """
     SphericalPoint(frame, r, θ, φ)
@@ -99,7 +128,12 @@ function SphericalPoint(f::AbstractReferenceFrame, r, θ, φ)
     r, θ, φ = _promote_point(r, θ, φ)
     return SphericalPoint{typeof(f), typeof(r), typeof(θ)}(f, r, θ, φ)
 end
-SphericalPoint(f, rθφ) = SphericalPoint(f, rθφ[1], rθφ[2], rθφ[3])
+function SphericalPoint(f::AbstractReferenceFrame, rθφ)
+    _pos_csys(rθφ, (f, Spherical))
+    rθφ isa SphericalPoint && return SphericalPoint(f, rθφ.r, rθφ.θ, rθφ.φ)
+    length(rθφ) == 3 || throw(DimensionMismatch("expected 3 components, got $(length(rθφ))"))
+    return SphericalPoint(f, rθφ[1], rθφ[2], rθφ[3])
+end
 
 Base.Tuple(s::SphericalPoint) = (s.r, s.θ, s.φ)
 Base.show(io::IO, s::SphericalPoint) =
@@ -116,29 +150,27 @@ Base.isequal(a::AbstractPoint, b::AbstractPoint) =
     isequal(frame(a), frame(b)) && representation(a) === representation(b) && isequal(Tuple(a), Tuple(b))
 Base.hash(p::AbstractPoint, h::UInt) = hash(Tuple(p), hash(frame(p), hash(representation(p), h)))
 Base.isapprox(a::AbstractPoint, b::AbstractPoint; kw...) =
-    isapprox(frame(a), frame(b)) && representation(a) == representation(b) && _tuple_isapprox(Tuple(a), Tuple(b); kw...)
-_tuple_isapprox(a::Tuple{Real, Real, Real}, b::Tuple{Real, Real, Real}; kw...) =
-    isapprox(SVector(a), SVector(b); kw...)
-_tuple_isapprox(a::Tuple, b::Tuple; kw...) =
-    all(((x, y),) -> isapprox(x, y; kw...), zip(a, b))
+    isapprox(frame(a), frame(b)) && representation(a) == representation(b) &&
+    all(((x, y),) -> isapprox(x, y; kw...), zip(Tuple(a), Tuple(b)))
 
 const _Tagged = Union{FrameVector, AbstractPoint}
+
+# `==` and `≈` compare tagged `(frame, representation, components)` without implicit conversion
+# (e.g. `GEO(1,0,0) ≈ SphericalPoint(GEO, 1, π/2, 0)` is `false`; convert with `GEO(s)` for geometric equality).
+# Untagged operands remain `MethodError` on `≈`; array `≈` is per-sample so each point keeps its own tolerance.
+Base.isapprox(::_Tagged, ::_Tagged; kw...) = false
+_array_isapprox(a, b; kw...) = axes(a) == axes(b) && all(((x, y),) -> isapprox(x, y; kw...), zip(a, b))
+Base.isapprox(a::AbstractArray{<:_Tagged}, b::AbstractArray{<:_Tagged}; kw...) = _array_isapprox(a, b; kw...)
+Base.isapprox(a::AbstractArray{<:_Tagged}, b::AbstractArray; kw...) = _array_isapprox(a, b; kw...)
+Base.isapprox(a::AbstractArray, b::AbstractArray{<:_Tagged}; kw...) = _array_isapprox(a, b; kw...)
 
 _eltype_csys(::Type{<:FrameVector{F}}) where {F} = Base.issingletontype(F) ? (F(), Cartesian3) : nothing
 _eltype_csys(::Type{<:SphericalPoint{F}}) where {F} = Base.issingletontype(F) ? (F(), Spherical) : nothing
 _eltype_csys(::Type) = nothing
 
-_cartesian(x) = x
-_cartesian(x::AbstractPoint) = to_cartesian(representation(x), x)
-
 (f::AbstractBasis)(x, y, z) = FrameVector(f, x, y, z)
-function (f::AbstractBasis)(𝐫)
-    c = frame(𝐫)
-    isnothing(c) || _check_frame_match(f, c)
-    x = _cartesian(𝐫)
-    length(x) == 3 || throw(DimensionMismatch("expected 3 components, got $(length(x))"))
-    return FrameVector(f, x)
-end
+(f::AbstractBasis)(𝐫) = FrameVector(f, 𝐫)
+(f::AbstractBasis)(𝐫::AbstractPoint) = (_check_frame_match(f, frame(𝐫)); FrameVector(f, to_cartesian(representation(𝐫), 𝐫)))
 
 const FRAME_NAMES = (:GEI, :GEO, :GSM, :GSE, :MAG, :SM, :J2000)
 
@@ -187,10 +219,6 @@ function _iequal(s, upper)
     end
     return true
 end
-"Canonical symbol name of reference frame `x` (e.g. `framename(GSM) === :GSM`)."
-framename(::Frame{S}) where {S} = S
-framename(f::AbstractBasis) = nameof(typeof(f))
-framename(x) = framename(@something frame(x) _throw_unknown_frame(x))
 @noinline _throw_unknown_frame(x) = throw(ArgumentError("unknown reference frame $(repr(x))"))
 # geodetic coordinates are defined on the Earth's ellipsoid, so only in GEO
 _check_csys(f::AbstractBasis, ::Representation{:Geodetic}) = f === GEO || throw(ArgumentError("geodetic coordinates are only defined in GEO, not $(repr(f))"))

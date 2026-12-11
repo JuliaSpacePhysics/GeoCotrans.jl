@@ -1,3 +1,3 @@
-- `GDZ()` in `from`/`to` → `Geodetic`.
-- `CoordinateVector` is split: Cartesian → `FrameVector` (`GEO(x, y, z)`, `GSW(v)(x, y, z)`); spherical → `SphericalPoint(frame, r, θ, φ)`; `GDZ(lat, lon, alt)` → `GeodeticPoint(lat, lon, alt)`. Points are not `AbstractVector`s: `g[1]` → `g.lat` or `(; lat, lon, alt) = g`; `collect(g)` → `collect(Tuple(g))`.
-- Matrix products on a `FrameVector` return an untagged `SVector`. Operations between `FrameVector`s in different frames throw, and `==` between them is `false`.
+- `GDZ()` in `from`/`to` → `Geodetic`; `GDZ(lat, lon, alt)` → `GeodeticPoint(lat, lon, alt)`.
+- `CoordinateVector` is split into `FrameVector` (Cartesian, built via `GEO(x, y, z)`, `GSW(v)(x, y, z)`), `SphericalPoint(frame, r, θ, φ)`, and `GeodeticPoint(lat, lon, alt)`. None subtype `AbstractVector`: use `SVector(v)` / `Vector(v)` / `Tuple(v)` on `FrameVector`, and field access (`g.lat`) or `Tuple(g)` on points.
+- `FrameVector` supports within-frame vector operations, broadcasts as a scalar, and compares by `(frame, components)`. Operations between different frames throw.

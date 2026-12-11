@@ -59,7 +59,7 @@ export trace, find_magequator
 VERSION >= v"1.11" && eval(Meta.parse("""
     public Frame, Representation, AbstractBasis, AbstractReferenceFrame, AbstractRepresentation, AbstractPoint,
         ENUBasis, SphericalBasis, parent_frame, rotation_from_parent,
-        frame, framename, representation, gdz2sph, gdz2car, car2gdz,
+        frame, representation, gdz2sph, gdz2car, car2gdz,
         MagneticFieldModel, at, freeze, evalmodel, reference_radius, dipole_tilt,
         SphericalHarmonicModel, GaussCoefficients, TimeVaryingGaussCoefficients
 """))

@@ -113,6 +113,7 @@ end
 
 to_cartesian(::Representation{:Spherical}, r) = sph2car(r)
 to_cartesian(::Representation{:Cartesian3}, r) = r
+to_cartesian(::Representation{:Cartesian3}, v::FrameVector) = SVector(v)
 to_cartesian(::Representation{:Geodetic}, r) = gdz2car(r)
 from_cartesian(::Representation{:Spherical}, r) = car2sph(r)
 from_cartesian(::Representation{:Cartesian3}, r) = r

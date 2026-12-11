@@ -4,7 +4,7 @@
     # 2025–2030: IGRF-14 secular variation, g10 changes by 12.6 nT/yr
     @test GeoCotrans.freeze(m, DateTime(2027, 7, 2, 12)).coeffs.g[2] ≈ -29350.0 + 2.5 * 12.6 atol = 0.05
     p = SphericalPoint(GEO, 1.0, 0.5, 0.5)
-    @test m(p, DateTime(2030)) isa AbstractVector
+    @test m(p, DateTime(2030)) isa FrameVector
     @test_throws DomainError m(p, DateTime(2030, 1, 2))
     @test_throws DomainError m(p, DateTime(1964, 12, 31))
     @test_throws ArgumentError m(GEO(3.0, 0.0, 0.0))
@@ -116,12 +116,12 @@ end
     p = SphericalPoint(GEO, r, θ, φ)
     B = model(p, t)
     B_true = [-45469.44626375856, -21942.539310375545, 2933.49091800253]
-    @test B ≈ B_true
-    @test IGRF(; degree = 1)(p, t) ≈ evalsph(freeze(model, t).coeffs, r, θ, φ, 1)
+    @test Vector(B) ≈ B_true
+    @test Vector(IGRF(; degree = 1)(p, t)) ≈ evalsph(freeze(model, t).coeffs, r, θ, φ, 1)
     @test_throws ArgumentError IGRF(; degree = 14)
 
     # Cartesian output
-    @test model(p, t; to = Cartesian3) ≈ sph2car(B, [r, θ, φ])
+    @test model(p, t; to = Cartesian3) ≈ GEO(sph2car(B, [r, θ, φ]))
     @test (@b $model($p, $t; to = Cartesian3)).allocs == 0
 
     @testset "GeodeticPoint and Array input" begin
@@ -133,9 +133,9 @@ end
             e = [-sind(lon), cosd(lon), 0]
             n = [-sind(lat) * cosd(lon), -sind(lat) * sind(lon), cosd(lat)]
             u = [cosd(lat) * cosd(lon), cosd(lat) * sind(lon), sind(lat)]
-            [e ⋅ B_car, n ⋅ B_car, u ⋅ B_car]
+            GeoCotrans.ENUBasis(g)(e ⋅ B_car, n ⋅ B_car, u ⋅ B_car)
         end
-        @test model(𝐫, t) ≈ B_true
+        @test Vector(model(𝐫, t)) ≈ B_true
         # pole rows of a lat/lon grid
         for lat in (90, -90), lon in (0, 45, 200)
             g = GeodeticPoint(lat, lon, 100)
@@ -146,7 +146,7 @@ end
         @test model(gdz_array, [t, t]; dim = 2, from = Geodetic) ≈ [B_true B_true]
         @test model(gdz_array, t; dim = 2, from = Geodetic) ≈ [B_true B_true]
         # `Geodetic` implies GEO, whatever the input frame
-        @test model(transform(GSM, GEO(𝐫), t), t; to = Geodetic) ≈ B_true
+        @test Vector(model(transform(GSM, GEO(𝐫), t), t; to = Geodetic)) ≈ B_true
         @test_throws ArgumentError model(𝐫, t; to = (GSM, Geodetic))
     end
 
@@ -154,21 +154,21 @@ end
         t = DateTime("1970-01-01T00:01:40")
         r = GSM(1, 2, 3)
         B_true = [-548.8914669609419, -572.8115580345975, -319.8510173486891]
-        @test model(r, t) ≈ B_true
+        @test model(r, t) ≈ GSM(B_true)
         @test_throws ArgumentError model(r, t; from = Spherical)
         @test_throws ArgumentError model(typeof(r)[], t; from = GEO)
         # Test (GSM, Spherical) input
         rθφ = car2sph(r)
         in_csys = (GSM, Spherical)
-        @test model(rθφ, t; from = in_csys) ≈ car2sph(B_true, r)
-        @test model(SphericalPoint(GSM, rθφ), t) ≈ car2sph(B_true, r)
+        @test Vector(model(rθφ, t; from = in_csys)) ≈ car2sph(B_true, r)
+        @test Vector(model(SphericalPoint(GSM, rθφ), t)) ≈ car2sph(B_true, r)
     end
 
     @testset "Cartesian input on the polar axis" begin
         t = DateTime(2020)
         for 𝐫 in (GEO(0.0, 0.0, 1.5), GEO(0.0, 0.0, -1.5))
             rθφ = car2sph(𝐫)
-            @test model(𝐫, t) ≈ sph2car(model(rθφ, t; from = (GEO, Spherical)), rθφ)
+            @test model(𝐫, t) ≈ GEO(sph2car(model(rθφ, t; from = (GEO, Spherical)), rθφ))
         end
     end
 end

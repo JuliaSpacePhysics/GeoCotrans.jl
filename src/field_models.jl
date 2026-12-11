@@ -46,7 +46,7 @@ struct At{M, C, R, T}
 end
 
 (a::At)(𝐫; kw...) = _evaluate(a, 𝐫, a.t; kw...)
-(a::At)(xs::_Batch; dim = nothing, kw...) = mapsamples(v -> a(_sample(v); kw...), xs; dim)
+(a::At)(xs::_Batch; dim = nothing, kw...) = _map_samples(v -> a(v; kw...), xs; dim)
 _default_csys(::MagneticFieldModel) = (nothing, Cartesian3)
 _default_csys(a::At) = something(a.csys, (nothing, Cartesian3))
 evaluate_model(a::At{<:Any, <:Any, <:UniformScaling}, pos, ::Any, from, out; kw...) =
@@ -90,7 +90,7 @@ reference_radius(a::At) = reference_radius(a.model)
     return FrameVector(out, evaluate_model(m, pos, t, from_csys, out; kw...))
 end
 
-_components(c::AbstractPoint) = Tuple(c)
+_components(c::_Tagged) = Tuple(c)
 _components(𝐫) = 𝐫
 
 @inline (m::MagneticFieldModel)(A::AbstractMatrix; dim = nothing, kw...) = m(A, times(A, dim); dim, kw...)

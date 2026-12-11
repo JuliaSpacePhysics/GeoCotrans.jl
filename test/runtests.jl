@@ -13,10 +13,8 @@ end
 
 @testitem "Frames, points and FrameVectors" begin
     using Dates, LinearAlgebra
-    using GeoCotrans: Frame, frame, framename, representation, SVector
+    using GeoCotrans: Frame, frame, representation, SVector
 
-    @test framename(GEO) === :GEO
-    @test framename(GSW([-400.0, 0.0, 0.0])) === :GSW
     @test isequal(GSW([NaN, 0.0, 0.0]), GSW([NaN, 0.0, 0.0]))
     @test representation(GEO) == Cartesian3
     @test repr((GEO, Spherical)) == "(GEO, Spherical)"
@@ -35,15 +33,40 @@ end
 
     v = GEO(1, 2, 3)
     @test sizeof(GEO(1.0, 2.0, 3.0)) == 24
-    # operations commuting with rotations keep the frame; component-wise ones and linear maps drop it
     @test 2v - GEO(1, 1, 1) === GEO(1, 3, 5)
     @test GEO(1, 0, 0) × GEO(0, 1, 0) === GEO(0, 0, 1)
-    @test startswith(repr("text/plain", v), "3-element FrameVector in GEO (Int64):")
-    @test v .* 2 isa SVector && rotation(GEO => GSM, DateTime(2020)) * v isa SVector
-    # tagged operands must share the frame; untagged ones compare by components
+    @test zero(v) === GEO(0, 0, 0) && zero(typeof(v)) === GEO(0, 0, 0)
+    @test zero(GSW([-400.0, 0.0, 0.0])(1.0, 2.0, 3.0)) === GSW([-400.0, 0.0, 0.0])(0.0, 0.0, 0.0)
+    @test_throws MethodError zero(FrameVector{GSW{Float64}, Float64})
+    @test repr("text/plain", v) == "GEO(1, 2, 3)"
+    @test v .* 2 === GEO(2, 4, 6) && v .+ GEO(1, 1, 1) === GEO(2, 3, 4)
+    @test [v, v] .+ GEO(1, 0, 0) == [GEO(2, 2, 3), GEO(2, 2, 3)]
+    @test IGRF().(GEO(1.5, 0.0, 0.0), [DateTime(2020), DateTime(2021)]) isa Vector{FrameVector{Frame{:GEO}, Float64}}
+    @test SVector(v) === SVector(1, 2, 3) && SVector{3, Float64}(v) === SVector(1.0, 2.0, 3.0) && Vector(v) == [1, 2, 3] && Tuple(v) === (1, 2, 3)
+    @test_throws MethodError rotation(GEO => GSM, DateTime(2020)) * v
+    # tagged operands must share the frame; equality and hashing are transitive
     @test_throws ArgumentError v + GSM(1, 2, 3)
-    @test v != GSM(1, 2, 3) && !(v ≈ GSM(1, 2, 3))
-    @test v == [1, 2, 3]
+    @test dot(v, v) == 14
+    @test_throws ArgumentError dot(v, [1, 2, 3])
+    @test_throws ArgumentError dot((1, 2, 3), v)
+    @test_throws MethodError v + [1, 2, 3]
+    @test v != GSM(1, 2, 3) && !(v ≈ GSM(1, 2, 3)) && !(v ≈ SphericalPoint(GEO, 1, 2, 3))
+    @test v != [1, 2, 3] && !isequal(v, [1, 2, 3])
+    @test_throws MethodError v ≈ [1, 2, 3]
+    @test_throws MethodError [v] ≈ [[1, 2, 3]]
+    @test [v] ≈ Any[GEO(1.0, 2.0, 3.0)]
+    @test length(Set(Any[v, GSM(1, 2, 3), [1, 2, 3]])) == 3
+    @test hash(v) == hash(GEO(1.0, 2.0, 3.0)) && v == GEO(1.0, 2.0, 3.0)
+    # promotion, conversion, and constructor validation
+    @test [v, GEO(1.0, 2.0, 3.0)] isa Vector{FrameVector{Frame{:GEO}, Float64}}
+    @test_throws MethodError convert(FrameVector{Frame{:GEO}, Float64}, [1, 2, 3])
+    @test_throws ArgumentError FrameVector(GEO, GSM(1, 2, 3))
+    @test_throws ArgumentError FrameVector(GEO, SphericalPoint(GEO, 2, 0.5, 1))
+    @test SphericalPoint(GEO, SphericalPoint(GEO, 2, 0.5, 1)) === SphericalPoint(GEO, 2, 0.5, 1)
+    @test_throws ArgumentError SphericalPoint(GEO, SphericalPoint(GSM, 2, 0.5, 1))
+    @test_throws ArgumentError SphericalPoint(GEO, GEO(2, 0.5, 1))
+    @test GSW(GSE(-400.0, 0.0, 0.0)) == GSW([-400.0, 0.0, 0.0])
+    @test_throws ArgumentError GSW(GSM(2, 0.5, 1))
 end
 
 @testitem "gse2gsm" begin
@@ -208,11 +231,11 @@ end
     s = SphericalPoint(GSM, 3.0, 0.5, 1.0)
     @test a(s) ≈ IGRF()(s, t)
     A = [3.0 4.0; 0.0 0.5; 1.0 1.5]
-    expected = hcat((IGRF()(p, t; from = GSM) for p in eachcol(A))...)
+    expected = hcat((Vector(IGRF()(p, t; from = GSM)) for p in eachcol(A))...)
     @test a(A; dim = 2) ≈ expected
     @test_throws DimensionMismatch a(ones(4, 2); dim = 2)
     @test a(permutedims(A); dim = 1) ≈ permutedims(expected)
-    @test IGRF()([GSM(c) for c in eachcol(A)], t) ≈ eachcol(expected)
+    @test IGRF()([GSM(c) for c in eachcol(A)], t) ≈ [GSM(c) for c in eachcol(expected)]
     @test IGRF()([s, SphericalPoint(GEO, 3.0, 0.5, 1.0)], t; from = Spherical) ≈ [IGRF()(s, t), IGRF()(SphericalPoint(GEO, 3.0, 0.5, 1.0), t)]
     @test_throws ArgumentError IGRF()(A, t; dim = 2)
 end
@@ -237,7 +260,7 @@ end
     @test s(GSM(r...), t; to = (GEO, Spherical)) ≈ terms(GSM(r...), t; to = (GEO, Spherical))
     @test at(s, t; from = GSM)(r; to = GEO) ≈ terms(r, t; from = GSM, to = GEO)
     A = [r [3.0, 0.0, 1.0]]
-    @test s(A, [t, t]; dim = 2, from = GSM) ≈ reduce(hcat, [terms(p, t; from = GSM) for p in eachcol(A)])
+    @test s(A, [t, t]; dim = 2, from = GSM) ≈ reduce(hcat, [Vector(terms(p, t; from = GSM)) for p in eachcol(A)])
 end
 
 @testitem "GSW" begin
@@ -302,11 +325,11 @@ end
     # non-Cartesian representations are converted first
     g = GeodeticPoint(60.0, 5.0, 100.0)
     g_raw = collect(Tuple(g))
-    @test transform(GEO => GSM, g, t) ≈ geo2gsm(GeoCotrans.gdz2car(g), t)
+    @test transform(GEO => GSM, g, t) ≈ GSM(geo2gsm(GeoCotrans.gdz2car(g), t))
     s_gei = SphericalPoint(GEI, 2.0, 0.5, 1.0)
-    @test transform(GEI => GSM, s_gei, t) ≈ R * sph2car(2.0, 0.5, 1.0)
-    @test transform((GSM, Spherical), gei, t) ≈ SphericalPoint(GSM, car2sph(R * gei))
-    @test GEI(s_gei) ≈ sph2car(2.0, 0.5, 1.0)
+    @test transform(GEI => GSM, s_gei, t) ≈ GSM(R * sph2car(2.0, 0.5, 1.0))
+    @test transform((GSM, Spherical), gei, t) ≈ SphericalPoint(GSM, car2sph(R * x))
+    @test GEI(s_gei) ≈ GEI(sph2car(2.0, 0.5, 1.0))
     g_gsm = geo2gsm(GeoCotrans.gdz2car(g), t)
     g_back = transform(Geodetic, GSM(g_gsm), t)
     @test g_back ≈ g
@@ -326,7 +349,7 @@ end
     B_rt = m(GSM(g_gsm), t; to = Geodetic)
     @test B_enu ≈ B_rt
     @test_throws "transform" B_enu - B_rt
-    @test isapprox(B_enu - m(GSM(g_gsm), t; to = enu), zeros(3); atol = 1.0e-5)
+    @test isapprox(B_enu - m(GSM(g_gsm), t; to = enu), zero(B_enu); atol = 1.0e-5)
     @test transform(GSM, m(g_gsm, t; from = GSM, to = (GSE, Spherical)), t) ≈ m(GSM(g_gsm), t)
     s_geo = SphericalPoint(GEO, 1.5, 0.5, -0.5)
     @test transform(SphericalBasis(s_geo) => GSM, m(s_geo, t), t) ≈ m(s_geo, t; to = GSM)
@@ -347,7 +370,7 @@ end
     @test tagged isa FrameVector{Frame{:GSM}} && tagged ≈ GSM(g_gsm)
     @test transform(GSM, [v_gsw], [t]) ≈ [gsm]
     @test_throws ArgumentError transform(GSE => GSM, [gei], t)
-    @test_throws ArgumentError transform(GSE => GSM, AbstractVector{Float64}[gei], t)  # tags behind an abstract eltype
+    @test_throws ArgumentError transform(GSE => GSM, FrameVector[gei], t)  # tags behind an abstract eltype
 
     # frame and representation mismatch are caught
     @test_throws ArgumentError transform(GSE => GSM, gei, t)
