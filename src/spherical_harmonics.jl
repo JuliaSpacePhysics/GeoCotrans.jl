@@ -242,6 +242,8 @@ struct TimeVaryingGaussCoefficients{T, P <: Tuple}
 end
 
 function TimeVaryingGaussCoefficients(epochs::AbstractVector, coefficients::AbstractVector{<:GaussCoefficients})
+    length(epochs) >= 2 || throw(ArgumentError("at least two epochs are required"))
+    length(coefficients) == length(epochs) || throw(DimensionMismatch("need one coefficient set per epoch"))
     pieces = [(c0, GaussCoefficients(c1.g - c0.g, c1.h - c0.h)) for (c0, c1) in zip(coefficients, @view coefficients[2:end])]
     return TimeVaryingGaussCoefficients(convert(Vector, epochs), pieces)
 end
