@@ -30,35 +30,6 @@
     @test_throws ArgumentError m([1.0, 0.5, 0.5], DateTime(2020))
 end
 
-@testitem "Unitful positions" begin
-    using Dates, Unitful
-    using GeoCotrans: SphericalHarmonicModel, SphericalBasis, IGRF_COEFFS, R🜨
-    t = DateTime(2020)
-    r, θ, φ = 1.5, 0.7, 2.0
-    x = r * R🜨 * u"km"
-    m = IGRF()
-    @test m(SphericalPoint(GEO, uconvert(u"m", x), θ, φ), t) ≈ m(SphericalPoint(GEO, r, θ, φ), t)
-    @test m(SphericalPoint(GSM, x, θ, φ), t) ≈ m([r, θ, φ], t; from = (GSM, Spherical))
-    @test_throws ArgumentError m(SphericalPoint(GSM, x, θ, φ), t; from = GEO)
-    @test SphericalPoint(GSM, x, θ, φ) ≈ SphericalPoint(GSM, uconvert(u"m", x), θ, φ)
-    @test m([x, 0u"km", 2x], t; from = GSM) ≈ m(GSM(r, 0.0, 2r), t)
-    @test_throws ArgumentError m([x, 0u"km", 2x], t)
-    @test_throws ArgumentError m([x, 0u"km", 2x], t; from = (GSM, Spherical))
-    @test m(GeodeticPoint(60.0, 5.0, 100.0u"km"), t) ≈ m(GeodeticPoint(60.0, 5.0, 100.0), t)
-    @test transform(GSM, GeodeticPoint(60.0, 5.0, 500.0u"m"), t) ≈ transform(GSM, GeodeticPoint(60.0, 5.0, 0.5), t)
-    gsw = GSW([-400.0, -40.0, 0.0])
-    @test m(gsw(x, 0u"km", 2x), t) ≈ m(gsw(r, 0.0, 2r), t)
-    @test_throws ArgumentError m(gsw(x, 0u"km", 2x), t; from = GEO)
-    @test (@inferred SphericalBasis(GSM(x, -x, 2x))) ≈ SphericalBasis(GSM(r, -r, 2r))
-    a = GeoCotrans.at(m, t; from = GEO)
-    @test a(SphericalPoint(GEO, uconvert(u"m", x), θ, φ)) ≈ m(SphericalPoint(GEO, r, θ, φ), t)
-    @test a([x, 0u"km", 2x]) ≈ m(GEO(r, 0.0, 2r), t)
-    @test (m + m)(GEO(x, 0u"km", 2x), t) ≈ 2 * m(GEO(r, 0.0, 2r), t)
-    other = SphericalHarmonicModel("other", GeoCotrans.freeze(m, t).coeffs; radius = 1.0, frame = GEO)
-    @test isnothing(GeoCotrans.reference_radius(m + other))
-    @test_throws ArgumentError (m + other)(GEO(x, 0u"km", 2x), t)
-end
-
 @testitem "evalsph is -∇V" begin
     using Dates
     using ForwardDiff

@@ -145,7 +145,7 @@ Base.Tuple(s::SphericalPoint) = (s.r, s.θ, s.φ)
 Base.show(io::IO, s::SphericalPoint) =
     print(io, "SphericalPoint(", s.frame, ", r=", s.r, ", θ=", s.θ, ", φ=", s.φ, ")")
 
-# a length (possibly Unitful) and two angles; unitless components share one type
+# a length and two angles; the length may keep its own number type, plain reals share one
 _promote_point(len::Real, a::Real, b::Real) = promote(len, a, b)
 _promote_point(len, a, b) = (len, promote(a, b)...)
 

@@ -4,7 +4,7 @@ Transformations between geocentric reference frames, IGRF-14 geomagnetic field, 
 ## Conventions
 
 - Positions: Cartesian `(x, y, z)` in Earth radii (`R🜨 = 6371.2 km`); spherical `(r [Re], θ colatitude [rad], φ east longitude [rad])`; [`GeodeticPoint`](@ref) `(lat [deg], lon [deg], alt [km])`.
-- Field models take positions in units of their reference radius (Re for IGRF). With Unitful loaded, positions may also use length units (`r`, Cartesian `x, y, z`, or `GeodeticPoint` `alt`).
+- Field models take positions in units of their reference radius (Re for IGRF).
 - Batched input accepts a vector of samples or a matrix. For a plain matrix, pass `dim=1` for one sample per row or `dim=2` for one sample per column. Supply one time for all samples or one per sample. A container with a declared time axis can infer `dim`, and a container with time coordinates can also supply the times.
 - Omit `t` when the input supplies its times or the operation is time-independent (e.g. `transform(GEO => Geodetic, x)`, local-basis rotations).
 
@@ -62,7 +62,7 @@ VERSION >= v"1.11" && eval(Meta.parse("""
     public Frame, Representation, AbstractBasis, AbstractReferenceFrame, AbstractRepresentation, AbstractPoint,
         ENUBasis, SphericalBasis, parent_frame, rotation_from_parent,
         frame, representation, gdz2sph, gdz2car, car2gdz,
-        MagneticFieldModel, at, freeze, evalmodel, reference_radius, dipole_tilt,
+        MagneticFieldModel, at, freeze, evalmodel, dipole_tilt,
         SphericalHarmonicModel, GaussCoefficients, TimeVaryingGaussCoefficients
 """))
 

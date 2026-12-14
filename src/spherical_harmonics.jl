@@ -294,7 +294,6 @@ _first_coeffs(c::TimeVaryingGaussCoefficients) = first(first(c.pieces))
 
 frame(m::SphericalHarmonicModel) = m.frame
 representation(::SphericalHarmonicModel) = Spherical
-reference_radius(m::SphericalHarmonicModel) = m.radius
 
 evalmodel(m::SphericalHarmonicModel, r, θ, φ, t) = evalsph(_coeffs_at(m.coeffs, t), r, θ, φ, m.degree, m.order)
 evalmodel(m::SphericalHarmonicModel, ::Representation{:Cartesian3}, 𝐫, t) = evalsph_car(_coeffs_at(m.coeffs, t), 𝐫..., m.degree, m.order)
