@@ -43,15 +43,20 @@ function rotation(::Frame{:GSE}, ::Frame{:GSM}, time)
     return _R1(s, c)
 end
 
-# GEO → MAG: T5 = <lat - 90°, Y> * <long, Z> for dipole pole (lat, long); with dipole colatitude θ and longitude φ,
+# GEO → MAG: T5 = <lat - 90°, Y> * <long, Z> for dipole pole (lat, long); with dipole unit vector `d`,
 # `_R3` brings the dipole meridian to XZ, `_R2` the dipole to Z.
 function rotation(::Frame{:GEO}, ::Frame{:MAG}, time)
-    θ, φ = calc_dipole_angle(time)
-    return _R2(θ) * _R3(φ)
+    d = calc_dipole_geo(time)
+    ρ = hypot(d[1], d[2])
+    sinφ, cosφ = iszero(ρ) ? (zero(ρ), one(ρ)) : (d[2] / ρ, d[1] / ρ)
+    return _R2(ρ, d[3]) * _R3(sinφ, cosφ)
 end
 
 # GSM → SM: T4 = <-μ, Y> with dipole tilt μ.
-rotation(::Frame{:GSM}, ::Frame{:SM}, time) = _R2(dipole_tilt(time))
+function rotation(::Frame{:GSM}, ::Frame{:SM}, time)
+    s = dot(calc_dipole_gei(time), sun_gei(time))
+    return _R2(s, sqrt(1 - s^2))
+end
 
 # J2000 → GEI: IAU 1976 precession to the mean equator and equinox of date, then nutation to the true ones, as in
 # SPEDAS `spd_make_j2000_matrix_vec`. Meeus (1998, ch. 22) four-term nutation is good to 0.5″, well under the
