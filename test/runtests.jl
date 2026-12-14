@@ -226,7 +226,8 @@ end
     @test a(A; dim = 2) ≈ expected
     @test_throws DimensionMismatch a(ones(4, 2); dim = 2)
     @test a(permutedims(A); dim = 1) ≈ permutedims(expected)
-    @test IGRF()([GSM(c) for c in eachcol(A)], t) ≈ [GSM(c) for c in eachcol(expected)]
+    gsm = [GSM(c) for c in eachcol(A)]
+    @test IGRF()(gsm, t) ≈ at(IGRF(), t)(gsm) ≈ [GSM(c) for c in eachcol(expected)]
     @test IGRF()([s, SphericalPoint(GEO, 3.0, 0.5, 1.0)], t; from = Spherical) ≈ [IGRF()(s, t), IGRF()(SphericalPoint(GEO, 3.0, 0.5, 1.0), t)]
     @test_throws ArgumentError IGRF()(A, t; dim = 2)
 end

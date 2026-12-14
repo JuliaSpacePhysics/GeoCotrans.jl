@@ -46,7 +46,8 @@ struct At{M, C, R, T}
 end
 
 (a::At)(𝐫; kw...) = _evaluate(a, 𝐫, a.t; kw...)
-(a::At)(xs::_Batch; dim = nothing, kw...) = _map_samples(v -> a(v; kw...), xs; dim)
+(a::At)(xs::_Batch; dim = nothing, kw...) = isnothing(a.csys) ? a.model(xs, a.t; dim, kw...) :
+    _map_samples(v -> a(v; kw...), xs; dim)
 _default_csys(::MagneticFieldModel) = (nothing, Cartesian3)
 _default_csys(a::At) = something(a.csys, (nothing, Cartesian3))
 evaluate_model(a::At{<:Any, <:Any, <:UniformScaling}, pos, ::Any, from, out; kw...) =
