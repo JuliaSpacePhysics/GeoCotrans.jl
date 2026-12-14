@@ -18,9 +18,5 @@ Base.isapprox(a::GSW, b::GSW; kw...) = isapprox(a.v, b.v; kw...)
 export GSW
 
 parent_frame(::GSW) = GSE
-function rotation_from_parent(gsw::GSW, t)
-    d = rotation(GEI, GSE, t) * calc_dipole_gei(t)
-    x = -normalize(_wide(gsw.v))
-    y = normalize(d × x)
-    return transpose(hcat(x, y, x × y))
-end
+rotation_from_parent(gsw::GSW, t) =
+    _triad_xy(-normalize(_wide(gsw.v)), rotation(GEI, GSE, t) * calc_dipole_gei(t))

@@ -10,13 +10,15 @@
 # GEI → GEO: T1 = <θ, Z> with Greenwich sidereal time θ.
 rotation(::Frame{:GEI}, ::Frame{:GEO}, time) = _R3(gmst(time))
 
-# GEI → GSM: rows are the GSM axes in GEI, as in IRBEM
-# https://github.com/PRBEM/IRBEM/blob/e7cecb00caf97bb6357f063d2ba1aa76d71a3705/source/init_nouveau.f#L438
-function rotation(::Frame{:GEI}, ::Frame{:GSM}, time)
-    x = sun_gei(time)
-    y = normalize(calc_dipole_gei(time) × x)
-    return transpose(hcat(x, y, x × y))
-end
+# Orthonormal triad rotations (rows are target axes in the source frame); first vector must be unit-length.
+_triad_xy(x, d) = (y = normalize(d × x); transpose(hcat(x, y, x × y)))
+_triad_zy(z, s) = (y = normalize(z × s); transpose(hcat(y × z, y, z)))
+
+# GEI/GEO → GSM (X toward Sun, Z in dipole-Sun plane) and SM (Z along dipole, X in dipole-Sun plane)
+rotation(::Frame{:GEI}, ::Frame{:GSM}, time) = _triad_xy(sun_gei(time), calc_dipole_gei(time))
+rotation(::Frame{:GEO}, ::Frame{:GSM}, time) = _triad_xy(rotation(GEI, GEO, time) * sun_gei(time), calc_dipole_geo(time))
+rotation(::Frame{:GEI}, ::Frame{:SM}, time) = _triad_zy(calc_dipole_gei(time), sun_gei(time))
+rotation(::Frame{:GEO}, ::Frame{:SM}, time) = _triad_zy(calc_dipole_geo(time), rotation(GEI, GEO, time) * sun_gei(time))
 
 function _ecliptic_pole_gei(ε)
     s, c = sincos(ε)

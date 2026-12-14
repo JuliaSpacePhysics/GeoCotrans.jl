@@ -37,7 +37,10 @@ for f in (:car2sph, :sph2car)
 end
 
 # `rotations.jl` defines each edge in one direction; every other pair composes edges along a shortest path
-const edges = ((:GEI, :GEO), (:GEI, :GSM), (:GEI, :GSE), (:GSE, :GSM), (:GEO, :MAG), (:GSM, :SM), (:J2000, :GEI))
+const edges = (
+    (:GEI, :GEO), (:GEI, :GSM), (:GEI, :GSE), (:GEI, :SM),
+    (:GEO, :GSM), (:GEO, :SM), (:GSE, :GSM), (:GEO, :MAG), (:GSM, :SM), (:J2000, :GEI),
+)
 
 for (A, B) in edges
     @eval rotation(::Frame{$(QuoteNode(B))}, ::Frame{$(QuoteNode(A))}, t) = transpose(rotation($A, $B, t))

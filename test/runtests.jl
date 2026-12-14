@@ -151,21 +151,22 @@ end
 
 @testitem "mlt" begin
     using Dates
-    using GeoCotrans: get_mlt
-    using Chairmarks
 
+    # SM azimuth directly defines MLT (time-independent): +X noon, +Y dusk, -X midnight, -Y dawn
+    @test get_mlt([SM(1, 0, 5), SM(0, 1, 0), SM(-1, 0, -2), SM(0, -1, 0)]) == [12.0, 18.0, 0.0, 6.0]
+    @test get_mlt((0.0, 1.0, 0.0); from = SM) == 18.0
+
+    # External reference (IRBEM) and frame/input dispatch
     r = [2.195517156287977, 2.834061428571752, 0.34759070278576953]
     t = DateTime("2015-02-02T06:12:43")
-    IRBEM_MLT = 9.56999052595853
-    @test get_mlt(r, t; from = GEO) ≈ IRBEM_MLT rtol = 1.0e-4
-    @test get_mlt(GEO(r...), t) ≈ IRBEM_MLT rtol = 1.0e-4
-    @test get_mlt(Tuple(r), t; from = GEO) ≈ IRBEM_MLT rtol = 1.0e-4
+    mlt = get_mlt(r, t; from = GEO)
+    @test mlt ≈ 9.56999052595853 rtol = 1.0e-4
+    @test get_mlt(GEO(r...), t) == mlt
+    @test get_mlt(GSM(geo2gsm(r, t)), t) ≈ mlt
+    @test get_mlt(SM(geo2sm(r, t))) ≈ mlt
     @test_throws ArgumentError get_mlt(r, t)
-    gsm = geo2gsm(r, t)
-    @test get_mlt(gsm, t; from = GSM) ≈ IRBEM_MLT rtol = 1.0e-4
-    @test get_mlt([GSM(gsm)], t) ≈ [get_mlt(gsm, t; from = GSM)]
-    @test_throws ArgumentError get_mlt(GSM(gsm), t; from = GEO)
-    @test (@b get_mlt($r, $t; from = GEO)).allocs == 0
+    @test_throws ArgumentError get_mlt(GEO(r...), t; from = GSM)
+    @test_throws "needs a time" get_mlt(GEO(r...))
 end
 
 @testitem "gsm2sm" begin

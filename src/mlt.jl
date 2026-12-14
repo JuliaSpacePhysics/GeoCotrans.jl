@@ -1,8 +1,6 @@
-# IRBEM implementation: https://github.com/IRBEM/IRBEM/blob/5c2c6c2/src/geo_tran.f
-
 """
-    get_mlt(pos, time; from)
-    get_mlt(pos, [times]; dim, from)
+    get_mlt(pos[, time]; from)
+    get_mlt(pos[, times]; dim, from)
 
 Magnetic local time in hours, `[0, 24)`, of position(s) `pos`.
 `from` is inferred for tagged coordinates ([`FrameVector`](@ref), [`SphericalPoint`](@ref), [`GeodeticPoint`](@ref)) and required for untagged inputs.
@@ -14,13 +12,10 @@ end
 
 function _mlt_converter((f, r), time)
     _require_frame(f)
-    R_geo2mag = rotation(GEO, MAG, time)
-    sun_mag = R_geo2mag * (rotation(GEI, GEO, time) * sun_gei(time))
-    mlon_sun = atan(sun_mag[2], sun_mag[1])
-    R = f === GEO ? R_geo2mag : rotation(f, MAG, time)
+    R = rotation(f, SM, time)
     return x -> begin
-        r_mag = R * SVector{3}(to_cartesian(r, x))
-        mod(rad2deg(atan(r_mag[2], r_mag[1]) - mlon_sun) / 15 + 12, 24)
+        r_sm = R * SVector{3}(to_cartesian(r, x))
+        mod(rad2deg(atan(r_sm[2], r_sm[1])) / 15 + 12, 24)
     end
 end
 
