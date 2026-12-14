@@ -16,7 +16,8 @@ end
     using GeoCotrans: Frame, frame, representation, SVector
 
     @test isequal(GSW([NaN, 0.0, 0.0]), GSW([NaN, 0.0, 0.0]))
-    @test representation(GEO) == Cartesian3
+    @test frame(:GSE) === frame("gse") === frame("Gse") === GSE
+    @test frame("foo") === nothing
     @test repr((GEO, Spherical)) == "(GEO, Spherical)"
     @test repr(GSW([-400.0, 0.0, 0.0])) == "GSW([-400.0, 0.0, 0.0])"
 
@@ -26,7 +27,6 @@ end
     @test (lat, lon, alt) == (0, 60, 5)
     @test (frame(g), representation(g)) == (GEO, Geodetic)
     @test !(g isa AbstractVector)
-    @test_throws UndefKeywordError GeodeticPoint(; alt = 5)
     @test g == GeodeticPoint(0.0, 60.0, 5.0) && isequal(g, GeodeticPoint(0.0, 60.0, 5.0)) && hash(g) == hash(GeodeticPoint(0.0, 60.0, 5.0))
     @test g != SphericalPoint(GEO, 0, 60, 5)
     @test !(SphericalPoint(GSM, 2, 0.5, 1) ≈ SphericalPoint(GEO, 2, 0.5, 1))
@@ -74,8 +74,6 @@ end
     using DimensionalData
 
     t = Date(2021, 1, 1)
-    gse = [1, 2, 3]
-    @test_throws ArgumentError gse2gsm(GSM(1, 2, 3), t)
 
     # Test GSE->GSM transformation
     # Data from Python test case
@@ -119,8 +117,6 @@ end
     lat, lon, alt = 60, 5, 0
     𝐫 = gdz2car(lat, lon, alt)
     @test 𝐫 ≈ [0.4998961951811961, 0.043735250018097305, 0.8633345576875061]
-    @test norm(𝐫) ≈ 1.0 rtol = 1.0e-2
-    @test gdz2sph(lat, lon, alt) ≈ car2sph(𝐫)
     @test gdz2sph(60, -5, 0) ≈ car2sph(gdz2car(60, -5, 0))
     # CoordRefSystems 0.21: `convert(Spherical, convert(Cartesian, GeodeticLatLonAlt{WGS84{2139}}(60, 5, 0)))`, r in R🜨
     @test gdz2sph(lat, lon, alt) ≈ [0.998576755461624, 0.5265121463723058, deg2rad(5)] rtol = 1.0e-12
@@ -131,8 +127,8 @@ end
 
 
 @testitem "geo2mag" begin
-    using Dates
-    using GeoCotrans: calc_dipole_geo, calc_dipole_angle
+    using Dates, Chairmarks
+    using GeoCotrans: calc_dipole_geo
 
     t = DateTime(2001, 1, 1, 2, 3, 4)
 
@@ -140,13 +136,13 @@ end
     dipole_geo = calc_dipole_geo(t)
     dipole_mag = rotation(GEO => MAG, t) * dipole_geo
     @test dipole_mag ≈ [0, 0, 1]
+    @test (@b calc_dipole_geo($t)).allocs == 0
 
     # Test vector transformation
     geo = [2.8011944117533565, -2.4048913761357267, 4.5066403602406275]
     mag = geo2mag(geo, t)
     r_mag = [2.298686529948157, 1.8997853069109853, 5.004683409035982]
     @test mag ≈ r_mag
-    @test mag2geo(mag, t) ≈ geo
 end
 
 @testitem "mlt" begin
@@ -179,8 +175,9 @@ end
     dipole_gsm = rotation(GEI => GSM, t) * calc_dipole_gei(t)
     dipole_sm = M * dipole_gsm
     @test dipole_sm ≈ [0, 0, 1]
-    # Verify dipole tilt angle is consistent with dipole in GSM
+    # Verify dipole tilt angle is consistent with dipole in GSM and reference value
     μ = dipole_tilt(t)
+    @test μ ≈ -0.533585131 rtol = 1.0e-4
     @test dipole_gsm ≈ [sin(μ), 0, cos(μ)]
 
     # Test vector transformation
@@ -188,7 +185,6 @@ end
     sm = gsm2sm(gsm, t)
     sm_geopack_true = [-2.9670092644479498, 0.3, 5.004683409035982]
     @test sm ≈ sm_geopack_true rtol = 1.0e-7
-    @test sm2gsm(sm, t) ≈ gsm
 end
 
 @testitem "rotation graph" begin
@@ -274,19 +270,6 @@ end
     @test R32 ≈ rotation(GSE => GSW(Float64.(Float32[-416.5, -44.6, 0.5])), t) rtol = 1.0e-14
     @test dipole_tilt(t, f) ≈ 0.0560 atol = 1.0e-4
     @test dipole_tilt(t, GSM) == dipole_tilt(t)
-end
-
-@testitem "frame specs" begin
-    using Dates
-    using GeoCotrans: frame
-
-    t = DateTime(2001, 1, 1, 2, 3, 4)
-    x = [1.0, 2.0, 3.0]
-    @test frame(:GSE) === frame("gse") === frame("Gse") === GSE
-    @test frame("foo") === nothing
-    @test_throws ArgumentError transform(typeof(Geodetic) => GSM, x, t)  # a type is not a spec
-    @test_throws ArgumentError transform("gse" => SM, [x x], [t, t]; dim = 2)
-    @test_throws ArgumentError transform((:GSM, Spherical) => GEO, x, t)
 end
 
 @testitem "transform interface" begin

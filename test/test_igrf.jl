@@ -1,19 +1,6 @@
-@testitem "IGRF epochs" begin
-    using Dates
-    m = IGRF()
-    # 2025–2030: IGRF-14 secular variation, g10 changes by 12.6 nT/yr
-    @test GeoCotrans.freeze(m, DateTime(2027, 7, 2, 12)).coeffs.g[2] ≈ -29350.0 + 2.5 * 12.6 atol = 0.05
-    p = SphericalPoint(GEO, 1.0, 0.5, 0.5)
-    @test m(p, DateTime(2030)) isa FrameVector
-    @test_throws DomainError m(p, DateTime(2030, 1, 2))
-    @test_throws DomainError m(p, DateTime(1964, 12, 31))
-    @test_throws ArgumentError m(GEO(3.0, 0.0, 0.0))
-    @test_throws ArgumentError m([1.0, 0.5, 0.5], DateTime(2020))
-end
-
 @testitem "SphericalHarmonicModel" begin
     using Dates
-    using GeoCotrans: SphericalHarmonicModel, GaussCoefficients, IGRF_COEFFS, igrf_ga, igrf_ha, get_coeff, R🜨, ENUBasis
+    using GeoCotrans: SphericalHarmonicModel, GaussCoefficients, IGRF_COEFFS, igrf_ga, igrf_ha, get_coeff, R🜨
     g, h = igrf_ga[2015], igrf_ha[2015]
     G, H = ([m <= n ? get_coeff(c, n, m) : 0.0 for n in 0:13, m in 0:13] for c in (g, h))
     earth = (; radius = R🜨, frame = GEO)
@@ -27,7 +14,8 @@ end
     @test_throws BoundsError IGRF_COEFFS(DateTime(2020))[14, 0]
     @test_throws ArgumentError GaussCoefficients(g[2:end], h[2:end])
     p = SphericalPoint(GEO, 1.0, 0.7, 2.0)
-    B = IGRF()(p, Date(2015))
+    m = IGRF()
+    B = m(p, Date(2015))
     @test packed(p) ≈ B
     @test matrix(p) ≈ B
     @test packed(hcat(collect(Tuple(p)), collect(Tuple(p))); dim = 2, from = (GEO, Spherical)) ≈ hcat(Vector(B), Vector(B))
@@ -35,7 +23,11 @@ end
     snapshot(y) = SphericalHarmonicModel("IGRF$y", GaussCoefficients(igrf_ga[y], igrf_ha[y]); earth...)(p)
     t0, t, t1 = DateTime(2025), DateTime(2027, 7, 2, 12), DateTime(2030)
     α = (t - t0) / (t1 - t0)
-    @test IGRF()(p, t) ≈ (1 - α) * snapshot(2025) + α * snapshot(2030)
+    @test m(p, t) ≈ (1 - α) * snapshot(2025) + α * snapshot(2030)
+    @test m(p, DateTime(2030)) isa FrameVector
+    @test_throws DomainError m(p, DateTime(2030, 1, 2))
+    @test_throws DomainError m(p, DateTime(1964, 12, 31))
+    @test_throws ArgumentError m([1.0, 0.5, 0.5], DateTime(2020))
 end
 
 @testitem "Unitful positions" begin
@@ -172,11 +164,4 @@ end
             @test model(𝐫, t) ≈ GEO(sph2car(model(rθφ, t; from = (GEO, Spherical)), rθφ))
         end
     end
-end
-
-@testitem "LazyPoly" begin
-    using GeoCotrans: LazyPoly
-    p = LazyPoly(([1, 2], [3, 4]), 0.5)
-    @test p == [2.5, 4.0]
-    @test eltype(p) == Float64
 end

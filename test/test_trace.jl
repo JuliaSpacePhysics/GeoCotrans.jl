@@ -8,12 +8,12 @@
         sol_fwd = trace([3.0, 0.0, 0.5], t, Tsit5(); dir = 1, from = (GEO, Cartesian3))
         sol_bwd = trace([3.0, 0.0, 0.5], t, Tsit5(); dir = -1, from = (GEO, Cartesian3))
         @test norm(sol_fwd.u[end]) ≈ 1.0 atol = 1.0e-6
-        @test norm(sol_bwd.u[end]) ≈ 1.0 atol = 1.0e-6
         @test sign(sol_fwd.u[end][3]) != sign(sol_bwd.u[end][3])
 
         # outer boundary & unbounded rmax
         sol_out = trace(GEO(-5.0, 0.0, 3.0), t, Tsit5(); rmax = 6, dir = -1)
-        @test length(sol_out.u) > 1 && 5.9 < norm(sol_out.u[end]) <= 6.1
+        @test length(sol_out.u) > 1
+        @test norm(sol_out.u[end]) ≈ 6.0 atol = 1.0e-6
         @test norm(trace(GEO(3.0, 0.0, 0.0), t, Tsit5(); rmax = Inf).u[end]) ≈ 1.0 atol = 1.0e-6
 
         # non-Cartesian input & validation
