@@ -2,25 +2,28 @@
     car2sph(x, y, z) -> [r, θ, φ]
     car2sph(Bx, By, Bz, x, y, z) -> [Br, Bθ, Bφ]
 
-Cartesian position, or vector `B` at that position, to spherical, with `θ ∈ [0, π]` and `φ ∈ [0, 2π)` in radians (`φ = 0` on the polar axis).
-Also `car2sph(xyz)`, `car2sph(B, xyz)`; likewise for [`sph2car`](@ref).
+Cartesian to spherical in radians: colatitude `θ ∈ [0, π]`, `φ ∈ [0, 2π)`. Undefined angles (polar axis, origin) are 0; `B` is projected onto the basis at those angles.
+Also `car2sph(xyz)`, `car2sph(B, xyz)`.
 """
 car2sph(x, y, z) = SA[_sph_coords(x, y, z)...]
 
 function _sph_coords(x, y, z)
-    r = sqrt(x^2 + y^2 + z^2)
-    θ = atan(hypot(x, y), z)
-    φ = atan(y, x)
+    ρ² = muladd(x, x, y * y)
+    ρ = sqrt(ρ²)
+    r = sqrt(muladd(z, z, ρ²))
+    θ = atan(ρ, z)
+    φ = iszero(ρ) ? zero(θ) : atan(y, x)
     (φ < 0) && (φ += oftype(φ, 2π))
-    return r < 1.0e-10 * oneunit(r) ? (zero(r), zero(θ), zero(φ)) : (r, θ, φ)
+    return iszero(r) ? (zero(r), zero(θ), zero(φ)) : (r, θ, φ)
 end
 
 function car2sph(Bx, By, Bz, x, y, z)
-    r = sqrt(x^2 + y^2 + z^2)
-    r < 1.0e-10 * oneunit(r) && return SA[float(Bz), zero(float(Bz)), zero(float(Bz))]
-    ρ = sqrt(x^2 + y^2)
+    ρ² = muladd(x, x, y * y)
+    ρ = sqrt(ρ²)
+    r = sqrt(muladd(z, z, ρ²))
+    sinθ, cosθ = iszero(r) ? (zero(r), one(r)) : (ρ / r, z / r)
     sinφ, cosφ = iszero(ρ) ? (zero(ρ), one(ρ)) : (y / ρ, x / ρ)
-    return _sph_basis(ρ / r, z / r, sinφ, cosφ) * SA[Bx, By, Bz]
+    return _sph_basis(sinθ, cosθ, sinφ, cosφ) * SA[Bx, By, Bz]
 end
 
 """
