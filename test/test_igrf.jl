@@ -86,6 +86,7 @@ end
         @test evalsph((; g = G, h = H), r, θ, φ, 30, 8) ≈ B_ref(G, H, r, θ, φ, 30, 8)
         @test evalsph((; g, h), big(r), θ, φ, 13) ≈ B_ref(g, h, r, θ, φ, 13)  # generic (non-Float64) path
     end
+    @test Vector(IGRF(; degree = 1)(SphericalPoint(GEO, 1.5, 0.7, 1.2), Date(2015))) ≈ B_ref(g, h, 1.5, 0.7, 1.2, 1)
     @test_throws BoundsError evalsph((; g, h), 1.0, 0.5, 0.5, 14)
     # At the poles B_θ, B_φ are the limits along the meridian φ
     for φ in (0.0, 1.0)
@@ -96,7 +97,7 @@ end
 
 @testitem "IGRF calculation" begin
     using Dates
-    using GeoCotrans: IGRF, R🜨, evalsph, freeze
+    using GeoCotrans: IGRF, R🜨
     using GeoCotrans: Spherical, car2sph, sph2car, gdz2sph
     using Chairmarks, LinearAlgebra
 
@@ -110,7 +111,6 @@ end
     B = model(p, t)
     B_true = [-45469.44626375856, -21942.539310375545, 2933.49091800253]
     @test Vector(B) ≈ B_true
-    @test Vector(IGRF(; degree = 1)(p, t)) ≈ evalsph(freeze(model, t).coeffs, r, θ, φ, 1)
     @test_throws ArgumentError IGRF(; degree = 14)
 
     # Cartesian output

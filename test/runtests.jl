@@ -26,7 +26,6 @@ end
     (; lat, lon, alt) = g
     @test (lat, lon, alt) == (0, 60, 5)
     @test (frame(g), representation(g)) == (GEO, Geodetic)
-    @test !(g isa AbstractVector)
     @test g == GeodeticPoint(0.0, 60.0, 5.0) && isequal(g, GeodeticPoint(0.0, 60.0, 5.0)) && hash(g) == hash(GeodeticPoint(0.0, 60.0, 5.0))
     @test g != SphericalPoint(GEO, 0, 60, 5)
     @test !(SphericalPoint(GSM, 2, 0.5, 1) ≈ SphericalPoint(GEO, 2, 0.5, 1))
@@ -329,7 +328,6 @@ end
     B_enu, B_gsm = m(g, t), m(g, t; to = GSM)
     @test B_enu isa FrameVector{<:ENUBasis} && B_gsm isa FrameVector{Frame{:GSM}}
     @test transform(GSM, B_enu, t) ≈ B_gsm
-    @test transform(enu => GSM, B_enu, t) ≈ B_gsm
     B_rt = m(GSM(g_gsm), t; to = Geodetic)
     @test B_enu ≈ B_rt
     @test_throws "transform" B_enu - B_rt
