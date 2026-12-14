@@ -1,9 +1,4 @@
-"""
-    evalsph(coeffs, r, θ, φ, max_degree, max_order = max_degree) -> [B_r, B_θ, B_φ]
-
-Evaluate the magnetic field at a point in spherical coordinates with
-Schmidt semi-normalized Gauss coefficients `coeffs.g`, `coeffs.h`; `r` is in units of the model's reference radius.
-"""
+# Evaluate [B_r, B_θ, B_φ] at spherical (r [model radii], θ, φ) from Schmidt semi-normalized Gauss coefficients.
 @inline function evalsph(coeffs, r, θ, φ, max_degree, max_order = max_degree)
     r, θ, φ = float.(promote(r, θ, φ))
     return _evalsph(coeffs, inv(r), sincos(θ)..., sincos(φ)..., max_degree, max_order)

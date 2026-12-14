@@ -16,16 +16,16 @@ Pkg.add("GeoCotrans")
 
 ## API Reference
 
-### Public
+```@autodocs
+Modules = [GeoCotrans]
+Private = false
+Filter = t -> !(t isa Function && occursin(r"^(gei|geo|gsm|gse|mag|sm|j2000)2(gei|geo|gsm|gse|mag|sm|j2000)$", string(nameof(t))))
+```
+
+### Frame Shortcuts
 
 ```@autodocs
 Modules = [GeoCotrans]
 Private = false
-```
-
-### Private
-
-```@autodocs
-Modules = [GeoCotrans]
-Public = false
+Filter = t -> t isa Function && occursin(r"^(gei|geo|gsm|gse|mag|sm|j2000)2(gei|geo|gsm|gse|mag|sm|j2000)$", string(nameof(t)))
 ```

@@ -15,9 +15,9 @@ Truncate the spherical harmonic expansion with `degree` / `order` (e.g. `IGRF(; 
 Magnetic field [nT] at position(s) `𝐫` and time(s) `t`.
 
 # Keyword Arguments
-- `from`: input coordinate system, a frame (`GSM`) or a `(frame, representation)` tuple.
+- `from`: input coordinate system, a frame (`GSM`), representation (`Geodetic`), or `(frame, representation)` tuple.
   Inferred from `𝐫` for tagged coordinates (`FrameVector`, `SphericalPoint`, `GeodeticPoint`); required for untagged inputs.
-- `to`: output coordinate system, defaults to `from`. Spherical gives `(Br, Bθ, Bφ)` in [`SphericalBasis`](@ref), geodetic `(Be, Bn, Bu)` in [`ENUBasis`](@ref).
+- `to`: output coordinate system, defaults to `from`. Spherical gives `(Br, Bθ, Bφ)` in [`GeoCotrans.SphericalBasis`](@ref), geodetic `(Be, Bn, Bu)` in [`GeoCotrans.ENUBasis`](@ref).
 
 # Examples
 ```julia

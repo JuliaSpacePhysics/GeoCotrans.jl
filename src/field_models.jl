@@ -116,7 +116,6 @@ end
 eval_csys(model, from) = (frame(model), representation(model))
 evalmodel(m, ::AbstractRepresentation, 𝐫, t; kw...) = evalmodel(m, _components(𝐫)..., t; kw...)
 
-"Sum of field models, each evaluated in its own coordinate system."
 Base.:+(a::MagneticFieldModel, b::MagneticFieldModel) = FieldSum((_terms(a)..., _terms(b)...))
 
 struct FieldSum{T} <: MagneticFieldModel

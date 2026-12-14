@@ -1,5 +1,5 @@
 """
-Transformations between geocentric reference frames, IGRF-14 geomagnetic field, and [field line tracing](@ref trace).
+Transformations between geocentric reference frames, IGRF-14 geomagnetic field, and field line tracing.
 
 ## Conventions
 
