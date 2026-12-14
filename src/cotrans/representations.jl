@@ -84,10 +84,10 @@ end
 """
     car2gdz(x, y, z) -> [lat, lon, alt]
 
-Inverse of [`gdz2car`](@ref) by Bowring's (1976) formula, as in
-[CoordRefSystems.jl](https://github.com/JuliaEarth/CoordRefSystems.jl/blob/main/src/crs/geographic/geodetic.jl).
+Inverse of [`gdz2car`](@ref) by Bowring's (1976) formula.
 """
 function car2gdz(x, y, z)
+    # Bowring (1976), matching https://github.com/JuliaEarth/CoordRefSystems.jl/blob/main/src/crs/geographic/geodetic.jl
     x, y, z = x * R🜨, y * R🜨, z * R🜨
     a, b = EARTH_A, EARTH_B
     e² = (a^2 - b^2) / a^2

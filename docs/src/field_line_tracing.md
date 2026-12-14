@@ -16,14 +16,10 @@ sol = trace(GEO(3.0, 0.0, 0.0), t, Tsit5())
 
 ## Plotting with Makie
 
-Here's a complete example showing how to trace and visualize magnetic field lines using CairoMakie:
+Continuing from above, trace and visualize magnetic field lines using CairoMakie:
 
 ```@example trace
-using GeoCotrans, OrdinaryDiffEqTsit5, Dates
 using CairoMakie
-
-# Time for field evaluation
-t = DateTime(2020, 1, 1)
 
 # Create figure
 fig = Figure(size = (800, 800))
@@ -66,11 +62,6 @@ fig
 ## 2D Visualization
 
 ```@example trace
-using GeoCotrans, OrdinaryDiffEqTsit5, Dates
-using CairoMakie
-
-t = DateTime(2020, 1, 1)
-
 fig = Figure(size = (1000, 500))
 
 # Left panel: Meridional plane (X-Z)
