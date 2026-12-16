@@ -129,6 +129,9 @@ end
     for gdz in ([60, 5, 0], [90, 0, 100], [-90, 0, 100])
         @test GeoCotrans.car2gdz(gdz2car(gdz...)) ≈ gdz atol = 1.0e-6
     end
+    @test GeoCotrans.car2gdz(GEO(𝐫)) ≈ [lat, lon, alt] atol = 1.0e-6
+    @test_throws ArgumentError GeoCotrans.car2gdz(GSM(𝐫))
+    @test_throws ArgumentError gdz2sph(GEO(𝐫))
 end
 
 

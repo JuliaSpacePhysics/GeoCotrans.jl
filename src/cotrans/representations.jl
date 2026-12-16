@@ -58,7 +58,7 @@ function gdz2sph(lat, lon, alt)
     ρ, z = _gdz_meridian(lat, alt)
     return SA[hypot(ρ, z) / R🜨, atan(ρ, z), deg2rad(mod(lon, 360))]
 end
-gdz2sph(r) = gdz2sph(r...)
+gdz2sph(r) = (_pos_csys(r, (GEO, Geodetic)); gdz2sph(r...))
 gdz2sph(g::GeodeticPoint) = gdz2sph(g.lat, g.lon, g.alt)
 
 """
@@ -71,7 +71,7 @@ function gdz2car(lat, lon, alt)
     sinλ, cosλ = sincosd(lon)
     return SA[ρ * cosλ, ρ * sinλ, z] ./ R🜨
 end
-gdz2car(r) = gdz2car(r...)
+gdz2car(r) = (_pos_csys(r, (GEO, Geodetic)); gdz2car(r...))
 gdz2car(g::GeodeticPoint) = gdz2car(g.lat, g.lon, g.alt)
 
 # (ρ, z) [km] in the meridian plane
@@ -101,7 +101,7 @@ function car2gdz(x, y, z)
     return SA[rad2deg(φ), rad2deg(atan(y, x)), h]
 end
 
-car2gdz(r) = car2gdz(r...)
+car2gdz(r) = (_pos_csys(r, (GEO, Cartesian3)); car2gdz(r...))
 
 # rows: ê, n̂, û at geodetic (lat, lon) [deg]
 function _enu_basis(lat, lon)
