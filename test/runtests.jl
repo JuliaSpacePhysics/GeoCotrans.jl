@@ -148,20 +148,20 @@ end
     using Dates
 
     # SM azimuth directly defines MLT (time-independent): +X noon, +Y dusk, -X midnight, -Y dawn
-    @test get_mlt([SM(1, 0, 5), SM(0, 1, 0), SM(-1, 0, -2), SM(0, -1, 0)]) == [12.0, 18.0, 0.0, 6.0]
-    @test get_mlt((0.0, 1.0, 0.0); from = SM) == 18.0
+    @test magnetic_local_time([SM(1, 0, 5), SM(0, 1, 0), SM(-1, 0, -2), SM(0, -1, 0)]) == [12.0, 18.0, 0.0, 6.0]
+    @test magnetic_local_time((0.0, 1.0, 0.0); from = SM) == 18.0
 
     # External reference (IRBEM) and frame/input dispatch
     r = [2.195517156287977, 2.834061428571752, 0.34759070278576953]
     t = DateTime("2015-02-02T06:12:43")
-    mlt = get_mlt(r, t; from = GEO)
+    mlt = magnetic_local_time(r, t; from = GEO)
     @test mlt ≈ 9.56999052595853 rtol = 1.0e-4
-    @test get_mlt(GEO(r...), t) == mlt
-    @test get_mlt(GSM(geo2gsm(r, t)), t) ≈ mlt
-    @test get_mlt(SM(geo2sm(r, t))) ≈ mlt
-    @test_throws ArgumentError get_mlt(r, t)
-    @test_throws ArgumentError get_mlt(GEO(r...), t; from = GSM)
-    @test_throws "needs a time" get_mlt(GEO(r...))
+    @test magnetic_local_time(GEO(r...), t) == mlt
+    @test magnetic_local_time(GSM(geo2gsm(r, t)), t) ≈ mlt
+    @test magnetic_local_time(SM(geo2sm(r, t))) ≈ mlt
+    @test_throws ArgumentError magnetic_local_time(r, t)
+    @test_throws ArgumentError magnetic_local_time(GEO(r...), t; from = GSM)
+    @test_throws "needs a time" magnetic_local_time(GEO(r...))
 end
 
 @testitem "gsm2sm" begin
@@ -346,7 +346,7 @@ end
         rotation(SphericalBasis(GEO, 0.5f0, 1.0f0) => SphericalBasis(GEO, 0.7f0, 1.2f0))
     @test_throws ArgumentError transform(enu, g, t)
     @test_throws ArgumentError m(B_enu, t)
-    @test_throws ArgumentError get_mlt(B_enu, t)
+    @test_throws ArgumentError magnetic_local_time(B_enu, t)
 
     tagged = only(transform(GSM, [g], t))
     @test tagged isa FrameVector{Frame{:GSM}} && tagged ≈ GSM(g_gsm)
@@ -390,7 +390,7 @@ end
     # time-indexed DimVector of tagged points; non-time axes are not mistaken for times
     dv = DimArray([GEO(A[:, i]) for i in 1:5], Ti(ts))
     @test transform(GSM, dv) ≈ DimArray([transform(GSM, GEO(A[:, i]), ts[i]) for i in 1:5], Ti(ts))
-    @test get_mlt(dv) ≈ DimArray([get_mlt(GEO(A[:, i]), ts[i]) for i in 1:5], Ti(ts))
+    @test magnetic_local_time(dv) ≈ DimArray([magnetic_local_time(GEO(A[:, i]), ts[i]) for i in 1:5], Ti(ts))
     @test IGRF()(dv) ≈ DimArray([IGRF()(GEO(A[:, i]), ts[i]) for i in 1:5], Ti(ts))
     de = DimArray(A1, (Dim{:Epoch}(ts), Y(1:3)))
     @test transform(GEI => GSM, de; dim = 1) ≈ DimArray(transform(GEI => GSM, A1, ts; dim = 1), (Dim{:Epoch}(ts), Y(1:3)))

@@ -1,4 +1,4 @@
 - `t` may be omitted for time-independent transforms (`transform(GEO => Geodetic, x)`, `rotation(ENUBasis(g) => GEO)`).
 - A bare representation as target keeps the source frame: `transform(GSM => Spherical, x)`, `transform(Spherical, p)`.
-- Vectors of tagged points in time-indexed containers supply their own times to `transform`, frame functions (`geo2gsm`), `get_mlt` and field models.
-- `get_mlt` needs no time for SM positions.
+- Vectors of tagged points in time-indexed containers supply their own times to `transform`, frame functions (`geo2gsm`), `magnetic_local_time` and field models.
+- `magnetic_local_time` needs no time for SM positions.
