@@ -14,9 +14,9 @@ Trace to `rmin` along `dir`, returning `(; pos, s)` (`FrameVector`, arc length i
 function find_footpoint end
 
 """
-    find_magequator(pos, t, solver; kw...) -> (; pos, Bmin, s) or nothing
+    find_magnetic_equator(pos, t, solver; kw...) -> (; pos, Bmin, s) or nothing
 
 Find the nearest local minimum of `|B|` along the field line through `pos` at `t`.
 Returns `(; pos, Bmin, s)` (`FrameVector`, `|B|` [nT], signed arc length positive along `B`) or `nothing` if a boundary is reached first. Accepts [`trace`](@ref) keywords except `dir`.
 """
-function find_magequator end
+function find_magnetic_equator end

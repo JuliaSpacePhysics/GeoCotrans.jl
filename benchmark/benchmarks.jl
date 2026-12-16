@@ -37,4 +37,4 @@ SUITE["mlt"]["dimensionaldata"] = @benchmarkable magnetic_local_time($POS_DIMARR
 
 SUITE["trace"] = BenchmarkGroup()
 SUITE["trace"]["igrf"] = @benchmarkable trace($(GEO(3.0, 0.0, 0.0)), $T0, $(Tsit5()))
-SUITE["trace"]["find_magequator"] = @benchmarkable find_magequator($(GEO(3.0, 0.5, 1.2)), $T0, $(Tsit5()))
+SUITE["trace"]["find_magnetic_equator"] = @benchmarkable find_magnetic_equator($(GEO(3.0, 0.5, 1.2)), $T0, $(Tsit5()))

@@ -48,9 +48,9 @@
         @test fp_conj.pos[3] < 0 && fp_conj.s > 1.0
     end
 
-    @testset "find_magequator" begin
+    @testset "find_magnetic_equator" begin
         pos = GEO(3.0, 0.5, 1.2)
-        eq = find_magequator(pos, t, Tsit5())
+        eq = find_magnetic_equator(pos, t, Tsit5())
         @test eq.pos isa FrameVector{typeof(GEO)}
         @test norm(IGRF()(eq.pos, t)) ≈ eq.Bmin
         # IRBEM Fortran e7cecb0 `find_magequator(t, collect(pos); coord = "GEO", kext = 0)`
@@ -58,9 +58,9 @@
         @test eq.Bmin ≈ 567.5666905062388 rtol = 1.0e-3
 
         # open field lines (incl. z-axis) and boundary starts heading outward -> nothing
-        @test isnothing(find_magequator(GEO(0.3, 0.0, 1.5), t, Tsit5()))
-        @test isnothing(find_magequator(GEO(0.0, 0.0, 1.5), t, Tsit5()))
-        @test isnothing(find_magequator(outer, t, Tsit5(); rmax = norm(outer)))
+        @test isnothing(find_magnetic_equator(GEO(0.3, 0.0, 1.5), t, Tsit5()))
+        @test isnothing(find_magnetic_equator(GEO(0.0, 0.0, 1.5), t, Tsit5()))
+        @test isnothing(find_magnetic_equator(outer, t, Tsit5(); rmax = norm(outer)))
 
         # model native to GSM: positions and field pass through the GSM transform
         struct GSMModel <: GeoCotrans.MagneticFieldModel end
@@ -68,7 +68,7 @@
         GeoCotrans.evalmodel(::GSMModel, x, y, z, t) = IGRF()([x, y, z], t; from = GSM) + GSM(0, 0, -20)
         model = GSMModel()
         tt = DateTime(2001, 1, 1, 2, 3, 4)
-        eq = find_magequator(GSM(-4.0, 0.0, 0.5), tt, Tsit5(); model)
+        eq = find_magnetic_equator(GSM(-4.0, 0.0, 0.5), tt, Tsit5(); model)
         @test eq.pos isa FrameVector{typeof(GSM)}
         Bmag(r) = norm(model(r, tt; from = GSM, to = GSM))
         @test norm(model(eq.pos, tt)) ≈ eq.Bmin

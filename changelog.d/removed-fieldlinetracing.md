@@ -1,1 +1,1 @@
-- `GeoCotrans.FieldLineTracing` submodule: `FieldLineTracing.trace` → `GeoCotrans.trace`, `FieldLineTracing.find_magequator` → `GeoCotrans.find_magequator`.
+- `GeoCotrans.FieldLineTracing` submodule: `FieldLineTracing.trace` → `GeoCotrans.trace`, `FieldLineTracing.find_magequator` → `GeoCotrans.find_magnetic_equator`.

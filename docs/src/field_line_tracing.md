@@ -115,5 +115,5 @@ fig
 ```@docs; canonical=false
 trace
 find_footpoint
-find_magequator
+find_magnetic_equator
 ```
