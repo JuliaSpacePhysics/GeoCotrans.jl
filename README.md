@@ -13,7 +13,7 @@ using GeoCotrans, Dates
 times = Date.(2015:2020)
 x_geo = rand(3, 6) # one position per column
 
-x_gsm = geo2gsm(x_geo, times; dim = 2)
+x_gsm = transform(GEO => GSM, x_geo, times; dim = 2)
 magnetic_local_time(x_geo, times; dim = 2, from = GEO)
 
 model = IGRF()

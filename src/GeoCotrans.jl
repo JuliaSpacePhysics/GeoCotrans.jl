@@ -28,7 +28,7 @@ Transformations between geocentric reference frames, IGRF-14 geomagnetic field, 
 
 - [`transform`](@ref)`(from => to, x, t)`: generic frame/position transform.
 - [`rotation`](@ref)`(from => to, t)`: the underlying 3×3 rotation matrix.
-- `a2b(x, t)` shortcuts for every pair of frames, e.g. [`gse2gei`](@ref), [`geo2gsm`](@ref).
+- `a2b(x, t)` shortcuts for every pair of frames, e.g. `GeoCotrans.gse2gei`, `GeoCotrans.geo2gsm`.
 - Representation: [`car2sph`](@ref), [`sph2car`](@ref) (radians).
 
 ## Geomagnetic field

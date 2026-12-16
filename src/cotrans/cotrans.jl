@@ -147,7 +147,7 @@ for F1 in FRAME_NAMES, F2 in FRAME_NAMES
     func = Symbol(a, "2", b)
     from_text = chopsuffix(FrameDescriptions[F1], " reference frame.")
     to_text = chopsuffix(FrameDescriptions[F2], " reference frame.")
-    doc = """$(func)(x[, t])
+    doc = """GeoCotrans.$(func)(x[, t])
 
     Transforms coordinate(s) `x` from $(from_text) to $(to_text) reference frame at time(s) `t`.
 
@@ -156,5 +156,5 @@ for F1 in FRAME_NAMES, F2 in FRAME_NAMES
     @eval $func(x, t; kw...) = transform($F1 => $F2, x, t; kw...)
     @eval $func(A; kw...) = transform($F1 => $F2, A; kw...)
     @eval @doc $doc $func
-    @eval export $func
+    VERSION >= v"1.11" && eval(Expr(:public, func))
 end

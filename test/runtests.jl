@@ -103,7 +103,7 @@ end
 
     # Create a DimArray with the test data
     da = DimArray(permutedims(hcat(data...)), (Ti(timestamps), Y(1:3)))
-    gsm_da = gse2gsm(da)
+    gsm_da = GeoCotrans.gse2gsm(da)
 
     # Check that the transformation worked correctly
     expected_gsm = [775.0, 11.70357713, -7.93890939]
@@ -111,7 +111,7 @@ end
 
     # scalar time with a dimension type selecting the second dimension
     daT = permutedims(da)
-    @test gse2gsm(daT, t; dim = Ti) ≈ permutedims(gse2gsm(da, t; dim = Ti))
+    @test GeoCotrans.gse2gsm(daT, t; dim = Ti) ≈ permutedims(GeoCotrans.gse2gsm(da, t; dim = Ti))
 
     # field models take times from the container
     X = gsm_da ./ GeoCotrans.RE
@@ -150,7 +150,7 @@ end
 
     # Test vector transformation
     geo = [2.8011944117533565, -2.4048913761357267, 4.5066403602406275]
-    mag = geo2mag(geo, t)
+    mag = GeoCotrans.geo2mag(geo, t)
     r_mag = [2.298686529948157, 1.8997853069109853, 5.004683409035982]
     @test mag ≈ r_mag
 end
@@ -168,8 +168,8 @@ end
     mlt = magnetic_local_time(r, t; from = GEO)
     @test mlt ≈ 9.56999052595853 rtol = 1.0e-4
     @test magnetic_local_time(GEO(r...), t) == mlt
-    @test magnetic_local_time(GSM(geo2gsm(r, t)), t) ≈ mlt
-    @test magnetic_local_time(SM(geo2sm(r, t))) ≈ mlt
+    @test magnetic_local_time(GSM(GeoCotrans.geo2gsm(r, t)), t) ≈ mlt
+    @test magnetic_local_time(SM(GeoCotrans.geo2sm(r, t))) ≈ mlt
     @test_throws ArgumentError magnetic_local_time(r, t)
     @test_throws ArgumentError magnetic_local_time(GEO(r...), t; from = GSM)
     @test_throws "needs a time" magnetic_local_time(GEO(r...))
@@ -192,7 +192,7 @@ end
 
     # Test vector transformation
     gsm = [-5.1, 0.3, 2.8]
-    sm = gsm2sm(gsm, t)
+    sm = GeoCotrans.gsm2sm(gsm, t)
     sm_geopack_true = [-2.9670092644479498, 0.3, 5.004683409035982]
     @test sm ≈ sm_geopack_true rtol = 1.0e-7
 end
@@ -298,7 +298,7 @@ end
     # FrameVector: frame inferred from tagged vector
     gei = GEI(1.0, 2.0, 3.0)
     gsm = transform(GSM, gei, t)
-    @test gsm isa FrameVector{Frame{:GSM}} && gsm ≈ gei2gsm(gei, t)
+    @test gsm isa FrameVector{Frame{:GSM}} && gsm ≈ GeoCotrans.gei2gsm(gei, t)
     @test transform(GEI => GSM, gei, t) === gsm
 
     # GSW tagged vectors preserve frame through transform
@@ -312,12 +312,12 @@ end
     # non-Cartesian representations are converted first
     g = GeodeticPoint(60.0, 5.0, 100.0)
     g_raw = collect(Tuple(g))
-    @test transform(GEO => GSM, g, t) ≈ GSM(geo2gsm(GeoCotrans.gdz2car(g), t))
+    @test transform(GEO => GSM, g, t) ≈ GSM(GeoCotrans.geo2gsm(GeoCotrans.gdz2car(g), t))
     s_gei = SphericalPoint(GEI, 2.0, 0.5, 1.0)
     @test transform(GEI => GSM, s_gei, t) ≈ GSM(R * sph2car(2.0, 0.5, 1.0))
     @test transform((GSM, Spherical), gei, t) ≈ SphericalPoint(GSM, car2sph(R * x))
     @test GEI(s_gei) ≈ GEI(sph2car(2.0, 0.5, 1.0))
-    g_gsm = geo2gsm(GeoCotrans.gdz2car(g), t)
+    g_gsm = GeoCotrans.geo2gsm(GeoCotrans.gdz2car(g), t)
     g_back = transform(Geodetic, GSM(g_gsm), t)
     @test g_back ≈ g
     # raw components take the spec's representation
