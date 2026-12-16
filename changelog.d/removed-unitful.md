@@ -1,1 +1,1 @@
-- Unitful extension and `reference_radius`: field models no longer accept Unitful positions; convert at the call site (e.g. `ustrip.(u"km", x) ./ GeoCotrans.R🜨`).
+- Unitful extension and `reference_radius`: field models no longer accept Unitful positions; convert at the call site (e.g. `ustrip.(u"km", x) ./ GeoCotrans.RE`).
