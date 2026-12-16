@@ -58,6 +58,10 @@ end
     @test hash(v) == hash(GEO(1.0, 2.0, 3.0)) && v == GEO(1.0, 2.0, 3.0)
     # promotion, conversion, and constructor validation
     @test [v, GEO(1.0, 2.0, 3.0)] isa Vector{FrameVector{Frame{:GEO}, Float64}}
+    @test [SphericalPoint(GEO, 1, 0, 0), SphericalPoint(GEO, 1.0, 0.0, 0.0)] isa Vector{SphericalPoint{Frame{:GEO}, Float64}}
+    @test [g, GeodeticPoint(0.0, 60.0, 5.0)] isa Vector{GeodeticPoint{Float64}}
+    @test GeodeticPoint((0, 60, 5)) === g && GeodeticPoint(g) === g
+    @test_throws ArgumentError GeodeticPoint(GEO(0, 60, 5))
     @test_throws MethodError convert(FrameVector{Frame{:GEO}, Float64}, [1, 2, 3])
     @test_throws ArgumentError FrameVector(GEO, GSM(1, 2, 3))
     @test_throws ArgumentError FrameVector(GEO, SphericalPoint(GEO, 2, 0.5, 1))

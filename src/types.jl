@@ -138,6 +138,11 @@ function SphericalPoint(f::AbstractReferenceFrame, rθφ)
     return SphericalPoint(f, rθφ[1], rθφ[2], rθφ[3])
 end
 
+Base.promote_rule(::Type{SphericalPoint{F, T1}}, ::Type{SphericalPoint{F, T2}}) where {F <: AbstractReferenceFrame, T1, T2} =
+    SphericalPoint{F, promote_type(T1, T2)}
+Base.convert(::Type{SphericalPoint{F, T}}, s::SphericalPoint{F}) where {F <: AbstractReferenceFrame, T} =
+    SphericalPoint{F, T}(s.frame, convert(T, s.r), convert(T, s.θ), convert(T, s.φ))
+
 Base.Tuple(s::SphericalPoint) = (s.r, s.θ, s.φ)
 Base.show(io::IO, s::SphericalPoint) =
     print(io, "SphericalPoint(", s.frame, ", r=", s.r, ", θ=", s.θ, ", φ=", s.φ, ")")
