@@ -7,7 +7,7 @@
     packed = SphericalHarmonicModel("IGRF2015", GaussCoefficients(g, h); earth...)
     matrix = SphericalHarmonicModel("IGRF2015", GaussCoefficients(G, H); earth...)
     @test packed.degree == packed.order == 13
-    @test SphericalHarmonicModel("axisymmetric", GaussCoefficients(G[:, 1:1], H[:, 1:1]); earth...).order == 0
+    @test SphericalHarmonicModel("axisymmetric", GaussCoefficients(G[:, 1:1], H[:, 1:1]); frame = GEO).order == 0
     @test packed.coeffs[4, 2] == matrix.coeffs[4, 2] == (g = G[5, 3], h = H[5, 3])
     @test_throws BoundsError matrix.coeffs[14, 0]
     @test_throws BoundsError packed.coeffs[1, 2]
