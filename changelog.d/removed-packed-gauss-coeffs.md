@@ -1,0 +1,1 @@
+- `GaussCoefficients(g::AbstractVector, h::AbstractVector)` (packed triangular layout) is removed; pass `(n + 1) × (m + 1)` matrices with `g[n + 1, m + 1]` = gₙᵐ.

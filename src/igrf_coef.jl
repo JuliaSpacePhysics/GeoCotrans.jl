@@ -3,6 +3,13 @@ const IGRF_max_year = 2030
 const IGRF_min_year = 1965
 const IGRF_degree = 13
 
+# The tables below pack (n, m) for 0 ≤ m ≤ n at index n(n + 1)/2 + m + 1
+function _unpack_coeffs(g)
+    n = IGRF_degree
+    length(g) == (n + 1) * (n + 2) ÷ 2 || throw(DimensionMismatch("IGRF table length $(length(g)) does not match degree $n"))
+    return [m <= l ? g[l * (l + 1) ÷ 2 + 1 + m] : 0.0 for l in 0:n, m in 0:n]
+end
+
 const IGRF_COEFFS = let
     igrf_ga = Dict{Int, Vector{Float64}}()
     igrf_ha = Dict{Int, Vector{Float64}}()
@@ -38,11 +45,11 @@ igrf_ha[2025] = [0.0, 0.0, 4545.5, 0.0, -3133.6, -814.2, 0.0, -56.9, 237.6, -549
     igrf_ha[2030] = @. igrf_ha[2025] + 5 * igrf_dh
 
     years = IGRF_min_year:5:IGRF_max_year
-    TimeVaryingGaussCoefficients(DateTime.(years), [GaussCoefficients(igrf_ga[y], igrf_ha[y]) for y in years])
+    TimeVaryingGaussCoefficients(DateTime.(years), [GaussCoefficients(_unpack_coeffs(igrf_ga[y]), _unpack_coeffs(igrf_ha[y])) for y in years])
 end
 
 _get_igrf_dipole_coeffs(::Nothing) = _throw_missing_time()
 @inline function _get_igrf_dipole_coeffs(time)
     c = IGRF_COEFFS(time)
-    return c.g[2], c.g[3], c.h[3]
+    return c.g[2, 1], c.g[2, 2], c.h[2, 2]
 end

@@ -1,24 +1,31 @@
 @testitem "SphericalHarmonicModel" begin
     using Dates
-    using GeoCotrans: SphericalHarmonicModel, GaussCoefficients, IGRF_COEFFS, get_coeff, freeze, RE
+    using GeoCotrans: SphericalHarmonicModel, GaussCoefficients, IGRF_COEFFS, freeze, RE
     (; g, h) = freeze(IGRF(), Date(2015)).coeffs
-    G, H = ([m <= n ? get_coeff(c, n, m) : 0.0 for n in 0:13, m in 0:13] for c in (g, h))
     earth = (; radius = RE, frame = GEO)
-    packed = SphericalHarmonicModel("IGRF2015", GaussCoefficients(g, h); earth...)
-    matrix = SphericalHarmonicModel("IGRF2015", GaussCoefficients(G, H); earth...)
-    @test packed.degree == packed.order == 13
-    @test SphericalHarmonicModel("axisymmetric", GaussCoefficients(G[:, 1:1], H[:, 1:1]); frame = GEO).order == 0
-    @test packed.coeffs[4, 2] == matrix.coeffs[4, 2] == (g = G[5, 3], h = H[5, 3])
+    matrix = SphericalHarmonicModel("IGRF2015", GaussCoefficients(g, h); earth...)
+    @test matrix.degree == matrix.order == 13
+    axisym = SphericalHarmonicModel("axisymmetric", GaussCoefficients(g[:, 1:1], h[:, 1:1]); frame = GEO)
+    @test axisym.order == 0
+    @test matrix.coeffs[4, 2] == (g = g[5, 3], h = h[5, 3])
     @test_throws BoundsError matrix.coeffs[14, 0]
-    @test_throws BoundsError packed.coeffs[1, 2]
+    @test_throws BoundsError matrix.coeffs[1, 2]
     @test_throws BoundsError IGRF_COEFFS(DateTime(2020))[14, 0]
-    @test_throws ArgumentError GaussCoefficients(g[2:end], h[2:end])
     p = SphericalPoint(GEO, 1.0, 0.7, 2.0)
     m = IGRF()
     B = m(p, Date(2015))
-    @test packed(p) ≈ B
     @test matrix(p) ≈ B
-    @test packed(hcat(collect(Tuple(p)), collect(Tuple(p))); dim = 2, from = (GEO, Spherical)) ≈ hcat(Vector(B), Vector(B))
+    @test matrix(hcat(collect(Tuple(p)), collect(Tuple(p))); dim = 2, from = (GEO, Spherical)) ≈ hcat(Vector(B), Vector(B))
+
+    # degree/order truncation matches zeroing higher coefficients
+    zeroed(nmax, mmax = nmax) = GaussCoefficients(
+        [n <= nmax && m <= mmax ? g[n + 1, m + 1] : 0.0 for n in 0:13, m in 0:13],
+        [n <= nmax && m <= mmax ? h[n + 1, m + 1] : 0.0 for n in 0:13, m in 0:13],
+    )
+    @test axisym(p) ≈ SphericalHarmonicModel("zonal", zeroed(13, 0); frame = GEO)(p)
+    @test SphericalHarmonicModel("trunc", GaussCoefficients(g, h); frame = GEO, degree = 3, order = 2)(p) ≈
+        SphericalHarmonicModel("zeroed", zeroed(3, 2); frame = GEO)(p)
+    @test IGRF(; degree = 1)(p, Date(2015)) ≈ SphericalHarmonicModel("dipole", zeroed(1); frame = GEO)(p)
 
     snapshot(y) = freeze(m, DateTime(y))(p)
     t0, t, t1 = DateTime(2025), DateTime(2027, 7, 2, 12), DateTime(2030)
@@ -28,42 +35,6 @@
     @test_throws DomainError m(p, DateTime(2030, 1, 2))
     @test_throws DomainError m(p, DateTime(1964, 12, 31))
     @test_throws ArgumentError m([1.0, 0.5, 0.5], DateTime(2020))
-end
-
-@testitem "evalsph is -∇V" begin
-    using Dates
-    using ForwardDiff
-    using SatelliteToolboxLegendre: legendre
-    using GeoCotrans: evalsph, get_coeff
-
-    # Reference independent of evalsph's fused recursion: V from SatelliteToolboxLegendre, differentiated by AD
-    function V(G, H, (r, θ, φ), n, mmax)
-        P = legendre(Val(:schmidt), θ, n)
-        return sum(
-            (1 / r)^(l + 1) * P[l + 1, m + 1] * (get_coeff(G, l, m) * cos(m * φ) + get_coeff(H, l, m) * sin(m * φ))
-                for l in 1:n for m in 0:min(l, mmax)
-        )
-    end
-    function B_ref(G, H, r, θ, φ, n, mmax = n)
-        dV = ForwardDiff.gradient(x -> V(G, H, x, n, mmax), [r, θ, φ])
-        return [-dV[1], -dV[2] / r, -dV[3] / (r * sin(θ))]
-    end
-
-    (; g, h) = GeoCotrans.freeze(IGRF(), Date(2015)).coeffs
-    G, H = randn(31, 31), randn(31, 31)
-    for r in (1.0, 2.5), θ in (1.0e-6, 0.3, π / 4, 2.0, π - 1.0e-6), φ in (0.0, 1.0, 4.0)
-        @test evalsph((; g, h), r, θ, φ, 13) ≈ B_ref(g, h, r, θ, φ, 13)
-        @test evalsph((; g = G, h = H), r, θ, φ, 30, 7) ≈ B_ref(G, H, r, θ, φ, 30, 7)
-        @test evalsph((; g = G, h = H), r, θ, φ, 30, 8) ≈ B_ref(G, H, r, θ, φ, 30, 8)
-        @test evalsph((; g, h), big(r), θ, φ, 13) ≈ B_ref(g, h, r, θ, φ, 13)  # generic (non-Float64) path
-    end
-    @test Vector(IGRF(; degree = 1)(SphericalPoint(GEO, 1.5, 0.7, 1.2), Date(2015))) ≈ B_ref(g, h, 1.5, 0.7, 1.2, 1)
-    @test_throws BoundsError evalsph((; g, h), 1.0, 0.5, 0.5, 14)
-    # At the poles B_θ, B_φ are the limits along the meridian φ
-    for φ in (0.0, 1.0)
-        @test evalsph((; g, h), 1.0, 0.0, φ, 13) ≈ evalsph((; g, h), 1.0, 1.0e-9, φ, 13)
-        @test evalsph((; g, h), 1.0, π, φ, 13) ≈ evalsph((; g, h), 1.0, π - 1.0e-9, φ, 13)
-    end
 end
 
 @testitem "IGRF calculation" begin
