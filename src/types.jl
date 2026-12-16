@@ -155,7 +155,7 @@ Base.isequal(a::AbstractPoint, b::AbstractPoint) =
 Base.hash(p::AbstractPoint, h::UInt) = hash(Tuple(p), hash(frame(p), hash(representation(p), h)))
 Base.isapprox(a::AbstractPoint, b::AbstractPoint; kw...) =
     isapprox(frame(a), frame(b)) && representation(a) == representation(b) &&
-    all(((x, y),) -> isapprox(x, y; kw...), zip(Tuple(a), Tuple(b)))
+    isapprox(to_cartesian(representation(a), a), to_cartesian(representation(b), b); kw...)
 
 const _Tagged = Union{FrameVector, AbstractPoint}
 

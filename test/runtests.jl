@@ -29,6 +29,9 @@ end
     @test g == GeodeticPoint(0.0, 60.0, 5.0) && isequal(g, GeodeticPoint(0.0, 60.0, 5.0)) && hash(g) == hash(GeodeticPoint(0.0, 60.0, 5.0))
     @test g != SphericalPoint(GEO, 0, 60, 5)
     @test !(SphericalPoint(GSM, 2, 0.5, 1) ≈ SphericalPoint(GEO, 2, 0.5, 1))
+    @test SphericalPoint(GEO, 2.0, 0.5, 0.0) ≈ SphericalPoint(GEO, 2.0, 0.5, 2π - 1.0e-15)
+    @test GeodeticPoint(60.0, 180.0, 0.0) ≈ GeodeticPoint(60.0, -180.0, 1.0e-12)
+    @test GeodeticPoint(90.0, 0.0, 100.0) ≈ GeodeticPoint(90.0, 45.0, 100.0)
 
     v = GEO(1, 2, 3)
     @test sizeof(GEO(1.0, 2.0, 3.0)) == 24
