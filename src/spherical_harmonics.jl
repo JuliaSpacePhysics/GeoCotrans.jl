@@ -269,7 +269,7 @@ end
 """
     SphericalHarmonicModel(name, coeffs; frame, radius = 1.0, degree = nothing, order = nothing)
 
-Internal field model in `frame` from coefficients `coeffs`.
+Internal field model in `frame` from [`GaussCoefficients`](@ref) `coeffs`.
 `radius` records the reference radius (metadata only; positions are passed in units of `radius`), and `degree`/`order` truncate the expansion.
 """
 struct SphericalHarmonicModel{C, R, F <: AbstractReferenceFrame} <: MagneticFieldModel

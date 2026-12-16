@@ -34,6 +34,7 @@ Transformations between geocentric reference frames, IGRF-14 geomagnetic field, 
 ## Geomagnetic field
 
 - [`IGRF`](@ref)`()`: IGRF-14 model, called as `model(𝐫, t; from, to)` (returns a [`FrameVector`](@ref)); combine models with `+`, bind a shared time with [`GeoCotrans.at`](@ref).
+- Custom fields: subtype [`GeoCotrans.MagneticFieldModel`](@ref), or build one from [`GeoCotrans.GaussCoefficients`](@ref) with [`GeoCotrans.SphericalHarmonicModel`](@ref).
 - [`magnetic_local_time`](@ref)`(pos, t; from)`: magnetic local time [h]; [`dipole_tilt`](@ref)`(t[, frame])`: dipole tilt [rad].
 
 ## Field line tracing
@@ -59,11 +60,10 @@ export FrameVector, SphericalPoint, GeodeticPoint
 export magnetic_local_time, dipole_tilt
 export trace, find_footpoint, find_magnetic_equator
 VERSION >= v"1.11" && eval(Meta.parse("""
-    public RE, Frame, Representation, AbstractBasis, AbstractReferenceFrame, AbstractRepresentation, AbstractPoint,
-        ENUBasis, SphericalBasis, parent_frame, rotation_from_parent,
+    public RE, Frame, AbstractPoint, ENUBasis, SphericalBasis,
         frame, representation, gdz2sph, gdz2car, car2gdz,
         MagneticFieldModel, at, freeze, evalmodel,
-        SphericalHarmonicModel, GaussCoefficients, TimeVaryingGaussCoefficients
+        SphericalHarmonicModel, GaussCoefficients
 """))
 
 include("info.jl")
