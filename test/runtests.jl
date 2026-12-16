@@ -113,7 +113,7 @@ end
     @test gse2gsm(daT, t; dim = Ti) ≈ permutedims(gse2gsm(da, t; dim = Ti))
 
     # field models take times from the container
-    X = gsm_da ./ GeoCotrans.R🜨
+    X = gsm_da ./ GeoCotrans.RE
     @test parent(IGRF()(X; from = GSM)) ≈ IGRF()(parent(X), timestamps; dim = 1, from = GSM)
 end
 
@@ -124,7 +124,7 @@ end
     𝐫 = gdz2car(lat, lon, alt)
     @test 𝐫 ≈ [0.4998961951811961, 0.043735250018097305, 0.8633345576875061]
     @test gdz2sph(60, -5, 0) ≈ car2sph(gdz2car(60, -5, 0))
-    # CoordRefSystems 0.21: `convert(Spherical, convert(Cartesian, GeodeticLatLonAlt{WGS84{2139}}(60, 5, 0)))`, r in R🜨
+    # CoordRefSystems 0.21: `convert(Spherical, convert(Cartesian, GeodeticLatLonAlt{WGS84{2139}}(60, 5, 0)))`, r in RE
     @test gdz2sph(lat, lon, alt) ≈ [0.998576755461624, 0.5265121463723058, deg2rad(5)] rtol = 1.0e-12
     for gdz in ([60, 5, 0], [90, 0, 100], [-90, 0, 100])
         @test GeoCotrans.car2gdz(gdz2car(gdz...)) ≈ gdz atol = 1.0e-6

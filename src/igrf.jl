@@ -31,4 +31,4 @@ m(rand(3, 6), Date.(2015:2020); dim = 2, from = GSM)     # 3×6 matrix, one time
 ```
 """
 IGRF(; degree = IGRF_degree, order = degree) =
-    SphericalHarmonicModel("IGRF-14", IGRF_COEFFS; radius = R🜨, frame = GEO, degree, order)
+    SphericalHarmonicModel("IGRF-14", IGRF_COEFFS; radius = RE, frame = GEO, degree, order)

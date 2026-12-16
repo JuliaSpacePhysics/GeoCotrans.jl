@@ -56,7 +56,7 @@ Geodetic `(lat [deg], lon [deg], alt [km])` to spherical GEO `(r [Re], θ [rad],
 """
 function gdz2sph(lat, lon, alt)
     ρ, z = _gdz_meridian(lat, alt)
-    return SA[hypot(ρ, z) / R🜨, atan(ρ, z), deg2rad(mod(lon, 360))]
+    return SA[hypot(ρ, z) / RE, atan(ρ, z), deg2rad(mod(lon, 360))]
 end
 gdz2sph(r) = (_pos_csys(r, (GEO, Geodetic)); gdz2sph(r...))
 gdz2sph(g::GeodeticPoint) = gdz2sph(g.lat, g.lon, g.alt)
@@ -69,7 +69,7 @@ Geodetic `(lat [deg], lon [deg], alt [km])` to Cartesian GEO [Re].
 function gdz2car(lat, lon, alt)
     ρ, z = _gdz_meridian(lat, alt)
     sinλ, cosλ = sincosd(lon)
-    return SA[ρ * cosλ, ρ * sinλ, z] ./ R🜨
+    return SA[ρ * cosλ, ρ * sinλ, z] ./ RE
 end
 gdz2car(r) = (_pos_csys(r, (GEO, Geodetic)); gdz2car(r...))
 gdz2car(g::GeodeticPoint) = gdz2car(g.lat, g.lon, g.alt)
@@ -88,7 +88,7 @@ Inverse of [`gdz2car`](@ref) by Bowring's (1976) formula.
 """
 function car2gdz(x, y, z)
     # Bowring (1976), matching https://github.com/JuliaEarth/CoordRefSystems.jl/blob/main/src/crs/geographic/geodetic.jl
-    x, y, z = x * R🜨, y * R🜨, z * R🜨
+    x, y, z = x * RE, y * RE, z * RE
     a, b = EARTH_A, EARTH_B
     e² = (a^2 - b^2) / a^2
     e′² = e² / (1 - e²)

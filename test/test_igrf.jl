@@ -1,9 +1,9 @@
 @testitem "SphericalHarmonicModel" begin
     using Dates
-    using GeoCotrans: SphericalHarmonicModel, GaussCoefficients, IGRF_COEFFS, get_coeff, freeze, R🜨
+    using GeoCotrans: SphericalHarmonicModel, GaussCoefficients, IGRF_COEFFS, get_coeff, freeze, RE
     (; g, h) = freeze(IGRF(), Date(2015)).coeffs
     G, H = ([m <= n ? get_coeff(c, n, m) : 0.0 for n in 0:13, m in 0:13] for c in (g, h))
-    earth = (; radius = R🜨, frame = GEO)
+    earth = (; radius = RE, frame = GEO)
     packed = SphericalHarmonicModel("IGRF2015", GaussCoefficients(g, h); earth...)
     matrix = SphericalHarmonicModel("IGRF2015", GaussCoefficients(G, H); earth...)
     @test packed.degree == packed.order == 13
@@ -68,7 +68,7 @@ end
 
 @testitem "IGRF calculation" begin
     using Dates
-    using GeoCotrans: IGRF, R🜨
+    using GeoCotrans: IGRF
     using GeoCotrans: Spherical, car2sph, sph2car, gdz2sph
     using Chairmarks, LinearAlgebra
 
