@@ -20,7 +20,7 @@ Transformations between geocentric reference frames, IGRF-14 geomagnetic field, 
 - [`GSW`](@ref)`(v)`: Geocentric Solar Wind reference frame.
 - [`GeoCotrans.ENUBasis`](@ref)`(g)`, [`GeoCotrans.SphericalBasis`](@ref)`(pos)`: local East-North-Up and `(r̂, θ̂, φ̂)` axes at a point, e.g. `transform(GeoCotrans.ENUBasis(g) => GSM, B, t)`.
 
-`GeoCotrans.frame(name)` converts a name (e.g. `"gse"` from CDF `COORDINATE_SYSTEM` metadata, case-insensitive) to its frame.
+`GeoCotrans.frame(name)` converts a name (e.g. `"gse"` from CDF `COORDINATE_SYSTEM` metadata, case-insensitive) to its frame. `Symbol(GSE)` gives the canonical symbol `:GSE`.
 
 `GEO(x, y, z)`, `GSW(v)(x, y, z)`, etc. build a Cartesian [`FrameVector`](@ref) tagged with its frame; [`SphericalPoint`](@ref)`(frame, r, θ, φ)` is a spherical point; [`GeodeticPoint`](@ref)`(lat, lon, alt)` is a geodetic point in `GEO`. Representations `Cartesian3`, `Spherical`, `Geodetic` follow the conventions above; `GeoCotrans.frame(x)` and `GeoCotrans.representation(x)` give those of a coordinate.
 

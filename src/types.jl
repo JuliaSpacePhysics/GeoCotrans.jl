@@ -25,7 +25,8 @@ const Spherical = Representation{:Spherical}()
 "Geodetic `(lat [deg], lon [deg], alt [km])` coordinate representation in `GEO` on WGS84."
 const Geodetic = Representation{:Geodetic}()
 
-Base.show(io::IO, ::Frame{S}) where {S} = print(io, S)
+Base.Symbol(::Frame{S}) where {S} = S
+Base.show(io::IO, f::Frame) = print(io, Symbol(f))
 Base.show(io::IO, ::Representation{S}) where {S} = print(io, S)
 # Parametrized bases/frames opt into value equality/hashing by defining `_frame_key(f)` as a tuple of `(Type, fields...)`.
 _frame_key(::AbstractBasis) = nothing

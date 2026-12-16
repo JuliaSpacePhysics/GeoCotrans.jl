@@ -17,6 +17,7 @@ end
 
     @test isequal(GSW([NaN, 0.0, 0.0]), GSW([NaN, 0.0, 0.0]))
     @test frame(:GSE) === frame(:gse) === frame("gse") === frame("Gse") === GSE
+    @test all(f -> frame(Symbol(f)) === f, (GEO, GEI, GSE, GSM, SM, MAG, J2000))
     @test frame("foo") === nothing
     @test repr((GEO, Spherical)) == "(GEO, Spherical)"
     @test repr(GSW([-400.0, 0.0, 0.0])) == "GSW([-400.0, 0.0, 0.0])"
