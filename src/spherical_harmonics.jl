@@ -204,14 +204,14 @@ _order(g::AbstractVector) = _degree(g)
 
 Schmidt semi-normalized Gauss coefficients; `c[n, m]` returns `(; g, h)`.
 """
-struct GaussCoefficients{A}
-    g::A
-    h::A
-    function GaussCoefficients(g::A, h::A) where {A}
+struct GaussCoefficients{G <: AbstractVecOrMat, H <: AbstractVecOrMat}
+    g::G
+    h::H
+    function GaussCoefficients(g::G, h::H) where {G <: AbstractVecOrMat, H <: AbstractVecOrMat}
         size(g) == size(h) || throw(DimensionMismatch("g has size $(size(g)), h has size $(size(h))"))
         g isa AbstractVector && length(g) != coeff_size(_degree(g)) &&
             throw(ArgumentError("packed coefficient length $(length(g)) is not (n + 1)(n + 2)/2 for any degree n"))
-        return new{A}(g, h)
+        return new{G, H}(g, h)
     end
 end
 
