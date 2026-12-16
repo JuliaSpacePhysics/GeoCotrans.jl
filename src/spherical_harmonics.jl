@@ -229,23 +229,25 @@ Gauss coefficients piecewise polynomial in time between sorted `epochs` and thro
 On `[epochs[i], epochs[i + 1]]`, `c(t) = Σⱼ pieces[i][j] αʲ⁻¹` with `α = (t - epochs[i]) / (epochs[i + 1] - epochs[i])`.
 Given `coefficients` at the epochs, interpolates linearly.
 """
-struct TimeVaryingGaussCoefficients{T, P <: Tuple}
-    epochs::Vector{T}
-    pieces::Vector{P}
-    function TimeVaryingGaussCoefficients(epochs::Vector{T}, pieces::Vector{P}) where {T, P <: Tuple}
+struct TimeVaryingGaussCoefficients{E <: AbstractVector, P <: AbstractVector{<:Tuple}}
+    epochs::E
+    pieces::P
+    function TimeVaryingGaussCoefficients(epochs::E, pieces::P) where {E <: AbstractVector, P <: AbstractVector{<:Tuple}}
+        Base.require_one_based_indexing(epochs, pieces)
         length(epochs) >= 2 || throw(ArgumentError("at least two epochs are required"))
         length(pieces) == length(epochs) - 1 || throw(DimensionMismatch("need one piece per interval between epochs"))
         all(i -> epochs[i] < epochs[i + 1], 1:(length(epochs) - 1)) || throw(ArgumentError("epochs must be strictly increasing"))
         allequal(size(c.g) for p in pieces for c in p) || throw(DimensionMismatch("coefficient sets must have the same size"))
-        return new{T, P}(epochs, pieces)
+        return new{E, P}(epochs, pieces)
     end
 end
 
 function TimeVaryingGaussCoefficients(epochs::AbstractVector, coefficients::AbstractVector{<:GaussCoefficients})
+    Base.require_one_based_indexing(epochs, coefficients)
     length(epochs) >= 2 || throw(ArgumentError("at least two epochs are required"))
     length(coefficients) == length(epochs) || throw(DimensionMismatch("need one coefficient set per epoch"))
     pieces = [(c0, GaussCoefficients(c1.g - c0.g, c1.h - c0.h)) for (c0, c1) in zip(coefficients, @view coefficients[2:end])]
-    return TimeVaryingGaussCoefficients(convert(Vector, epochs), pieces)
+    return TimeVaryingGaussCoefficients(epochs, pieces)
 end
 
 @inline function (c::TimeVaryingGaussCoefficients)(t)
