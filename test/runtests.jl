@@ -16,7 +16,7 @@ end
     using GeoCotrans: Frame, frame, representation, SVector
 
     @test isequal(GSW([NaN, 0.0, 0.0]), GSW([NaN, 0.0, 0.0]))
-    @test frame(:GSE) === frame("gse") === frame("Gse") === GSE
+    @test frame(:GSE) === frame(:gse) === frame("gse") === frame("Gse") === GSE
     @test frame("foo") === nothing
     @test repr((GEO, Spherical)) == "(GEO, Spherical)"
     @test repr(GSW([-400.0, 0.0, 0.0])) == "GSW([-400.0, 0.0, 0.0])"

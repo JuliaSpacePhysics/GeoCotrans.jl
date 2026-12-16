@@ -204,25 +204,10 @@ frame(v::FrameVector) = v.frame
 frame(s::SphericalPoint) = s.frame
 frame(f::AbstractBasis) = f
 frame(csys::Tuple{AbstractBasis, AbstractRepresentation}) = csys[1]
-# by name (`:GSE`, `"gse"`), e.g. from CDF `COORDINATE_SYSTEM` metadata. Symbols compare by identity so literals constant-fold.
-@eval @inline function frame(s::Symbol)
-    $((:(s === $(QuoteNode(n)) && return $n) for n in FRAME_NAMES)...)
-    return nothing
-end
-@eval function frame(s::AbstractString)
-    $((:(_iequal(s, $(String(n))) && return $n) for n in FRAME_NAMES)...)
-    return nothing
-end
-# ASCII case-insensitive against an uppercase name; `⊻ 0x20` flips the case bit, valid only for letters
-function _iequal(s, upper)
-    s = codeunits(s)
-    length(s) == ncodeunits(upper) || return false
-    for i in eachindex(s)
-        c, u = s[i], codeunit(upper, i)
-        c == u || (c ⊻ 0x20 == u && UInt8('A') <= u <= UInt8('Z')) || return false
-    end
-    return true
-end
+const NAMED_FRAMES = Dict(String(n) => Frame{n}() for n in FRAME_NAMES)
+frame(s::AbstractString) = get(NAMED_FRAMES, uppercase(s), nothing)
+frame(s::Symbol) = frame(String(s))
+
 @noinline _throw_unknown_frame(x) = throw(ArgumentError("unknown reference frame $(repr(x))"))
 # geodetic coordinates are defined on the Earth's ellipsoid, so only in GEO
 _check_csys(f::AbstractBasis, ::Representation{:Geodetic}) = f === GEO || throw(ArgumentError("geodetic coordinates are only defined in GEO, not $(repr(f))"))
