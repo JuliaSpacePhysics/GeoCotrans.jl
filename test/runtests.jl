@@ -166,7 +166,7 @@ end
 
 @testitem "gsm2sm" begin
     using Dates
-    using GeoCotrans: dipole_tilt, calc_dipole_gei
+    using GeoCotrans: calc_dipole_gei
 
     t = DateTime(2001, 1, 1, 2, 3, 4)
     M = rotation(GSM => SM, t)
@@ -257,7 +257,6 @@ end
 @testitem "GSW" begin
     using Dates
     using LinearAlgebra
-    using GeoCotrans: dipole_tilt
 
     t = DateTime(2015, 4, 15, 7, 5)
     @test rotation(GSM => GSW([-400, 0, 0]), t) ≈ I
