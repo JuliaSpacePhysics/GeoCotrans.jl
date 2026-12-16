@@ -1,7 +1,7 @@
 @testitem "SphericalHarmonicModel" begin
     using Dates
-    using GeoCotrans: SphericalHarmonicModel, GaussCoefficients, IGRF_COEFFS, igrf_ga, igrf_ha, get_coeff, R🜨
-    g, h = igrf_ga[2015], igrf_ha[2015]
+    using GeoCotrans: SphericalHarmonicModel, GaussCoefficients, IGRF_COEFFS, get_coeff, freeze, R🜨
+    (; g, h) = freeze(IGRF(), Date(2015)).coeffs
     G, H = ([m <= n ? get_coeff(c, n, m) : 0.0 for n in 0:13, m in 0:13] for c in (g, h))
     earth = (; radius = R🜨, frame = GEO)
     packed = SphericalHarmonicModel("IGRF2015", GaussCoefficients(g, h); earth...)
@@ -20,7 +20,7 @@
     @test matrix(p) ≈ B
     @test packed(hcat(collect(Tuple(p)), collect(Tuple(p))); dim = 2, from = (GEO, Spherical)) ≈ hcat(Vector(B), Vector(B))
 
-    snapshot(y) = SphericalHarmonicModel("IGRF$y", GaussCoefficients(igrf_ga[y], igrf_ha[y]); earth...)(p)
+    snapshot(y) = freeze(m, DateTime(y))(p)
     t0, t, t1 = DateTime(2025), DateTime(2027, 7, 2, 12), DateTime(2030)
     α = (t - t0) / (t1 - t0)
     @test m(p, t) ≈ (1 - α) * snapshot(2025) + α * snapshot(2030)
