@@ -7,16 +7,13 @@ Geodetic point in `GEO` on the WGS84 reference ellipsoid:
 - `lon`: east longitude [deg]
 - `alt`: ellipsoidal height [km]
 """
-struct GeodeticPoint{A, H} <: AbstractPoint
-    lat::A
-    lon::A
-    alt::H
+struct GeodeticPoint{T} <: AbstractPoint
+    lat::T
+    lon::T
+    alt::T
 end
 
-function GeodeticPoint(lat, lon, alt = 0)
-    alt, lat, lon = _promote_point(alt, lat, lon)
-    return GeodeticPoint{typeof(lat), typeof(alt)}(lat, lon, alt)
-end
+GeodeticPoint(lat, lon, alt = 0) = GeodeticPoint(promote(lat, lon, alt)...)
 GeodeticPoint(; lat, lon, alt = 0) = GeodeticPoint(lat, lon, alt)
 
 frame(::GeodeticPoint) = GEO

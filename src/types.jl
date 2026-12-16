@@ -123,17 +123,14 @@ Base.isapprox(a::FrameVector, b::FrameVector; kw...) = isapprox(a.frame, b.frame
 
 Point `(r, θ colatitude [rad], φ east longitude [rad])` in spherical coordinates of `frame`.
 """
-struct SphericalPoint{F <: AbstractReferenceFrame, R, A} <: AbstractPoint
+struct SphericalPoint{F <: AbstractReferenceFrame, T} <: AbstractPoint
     frame::F
-    r::R
-    θ::A
-    φ::A
+    r::T
+    θ::T
+    φ::T
 end
 
-function SphericalPoint(f::AbstractReferenceFrame, r, θ, φ)
-    r, θ, φ = _promote_point(r, θ, φ)
-    return SphericalPoint{typeof(f), typeof(r), typeof(θ)}(f, r, θ, φ)
-end
+SphericalPoint(f::AbstractReferenceFrame, r, θ, φ) = SphericalPoint(f, promote(r, θ, φ)...)
 function SphericalPoint(f::AbstractReferenceFrame, rθφ)
     _pos_csys(rθφ, (f, Spherical))
     rθφ isa SphericalPoint && return SphericalPoint(f, rθφ.r, rθφ.θ, rθφ.φ)
@@ -144,10 +141,6 @@ end
 Base.Tuple(s::SphericalPoint) = (s.r, s.θ, s.φ)
 Base.show(io::IO, s::SphericalPoint) =
     print(io, "SphericalPoint(", s.frame, ", r=", s.r, ", θ=", s.θ, ", φ=", s.φ, ")")
-
-# a length and two angles; the length may keep its own number type, plain reals share one
-_promote_point(len::Real, a::Real, b::Real) = promote(len, a, b)
-_promote_point(len, a, b) = (len, promote(a, b)...)
 
 Base.broadcastable(p::AbstractPoint) = Ref(p)
 Base.:(==)(a::AbstractPoint, b::AbstractPoint) =
