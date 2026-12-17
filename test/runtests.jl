@@ -7,7 +7,7 @@ using TestItems, TestItemRunner
     using JET
     if JET.JET_AVAILABLE
         @test_call GeoCotrans.workload()
-        @test_opt GeoCotrans.workload()
+        @test_opt target_modules = (GeoCotrans,) GeoCotrans.workload()
     end
 end
 
