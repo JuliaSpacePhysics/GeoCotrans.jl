@@ -1,1 +1,0 @@
-- Plain matrices passed as batches require `dim`; they no longer default to columns: `GeoCotrans.geo2gsm(A, t)` with `A` `3×N` → `GeoCotrans.geo2gsm(A, t; dim = 2)` (same for `transform`, `magnetic_local_time` and field models).

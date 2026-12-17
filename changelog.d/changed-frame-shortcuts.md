@@ -1,1 +1,0 @@
-- Frame shortcuts now require qualification or explicit import. Use `transform(GEO => GSM, x, t)` or `GeoCotrans.geo2gsm(x, t)`.

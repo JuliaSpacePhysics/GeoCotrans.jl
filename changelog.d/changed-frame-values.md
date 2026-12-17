@@ -1,2 +1,0 @@
-- Frames are values `Frame{S}()`, not types (`GEO === Frame{:GEO}()`): `GEO()` → `GEO`; `::GEO` → `::Frame{:GEO}`. Types are no longer coordinate specs.
-- `frametype(x)` → `frame(x)`.

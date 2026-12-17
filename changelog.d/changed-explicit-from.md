@@ -1,1 +1,0 @@
-- Untagged positions require explicit `from` in field models, `trace`, `find_magnetic_equator`, and `magnetic_local_time` (no longer default to the model's frame or `GEO`).

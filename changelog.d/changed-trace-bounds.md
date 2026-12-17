@@ -1,1 +1,0 @@
-- `trace` and `find_magnetic_equator` radial boundary keywords: `r0`, `rlim` → `rmin`, `rmax`.

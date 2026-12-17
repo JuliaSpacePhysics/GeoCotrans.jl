@@ -1,3 +1,0 @@
-- `GDZ()` in `from`/`to` → `Geodetic`; `GDZ(lat, lon, alt)` → `GeodeticPoint(lat, lon, alt)`.
-- `CoordinateVector` is split into `FrameVector` (Cartesian, built via `GEO(x, y, z)`, `GSW(v)(x, y, z)`), `SphericalPoint(frame, r, θ, φ)`, and `GeodeticPoint(lat, lon, alt)`. None subtype `AbstractVector`: use `SVector(v)` / `Vector(v)` / `Tuple(v)` on `FrameVector`, and field access (`g.lat`) or `Tuple(g)` on points.
-- `FrameVector` supports within-frame vector operations, broadcasts as a scalar, and compares by `(frame, components)`. Operations between different frames throw.

@@ -1,1 +1,0 @@
-- `find_magequator` → `find_magnetic_equator`, returning `pos` as a `FrameVector` in the input frame instead of an untagged vector.

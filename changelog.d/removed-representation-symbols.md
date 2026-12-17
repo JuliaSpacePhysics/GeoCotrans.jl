@@ -1,2 +1,0 @@
-- Representation symbols `:spherical`, `:cartesian`, `:geodetic` are no longer coordinate specs; use `Spherical`, `Cartesian3`, `Geodetic`. Unrecognized specs throw `ArgumentError`.
-- Frame names (`:GSM`, `"gsm"`) are no longer coordinate specs; convert with `GeoCotrans.frame(name)`.

@@ -1,1 +1,0 @@
-- `getcsys(x)` → `GeoCotrans.frame(x)` / `GeoCotrans.representation(x)` for both coordinates and models (custom models define `frame(m)` and optionally `representation(m)`, defaulting to `Cartesian3`).

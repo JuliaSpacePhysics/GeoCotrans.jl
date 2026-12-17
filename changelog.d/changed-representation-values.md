@@ -1,1 +1,0 @@
-- Representations are values. Replace `Spherical()` with `Spherical` and `::Spherical` with `::typeof(Spherical)` (likewise for `Cartesian3` and `Geodetic`).

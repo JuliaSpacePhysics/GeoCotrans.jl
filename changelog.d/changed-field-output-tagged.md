@@ -1,1 +1,0 @@
-- Field models return a `FrameVector` in the output frame (or local `SphericalBasis`/`ENUBasis`) for single positions instead of an untagged `SVector`, so `transform(GSM, model(𝐫, t), t)` works. Align different frames for arithmetic with `to = frame(a)` or `transform(frame(a), b, t)`.

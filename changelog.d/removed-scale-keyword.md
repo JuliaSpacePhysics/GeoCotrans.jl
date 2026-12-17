@@ -1,1 +1,0 @@
-- Field-model and `gdz2car`/`car2gdz` keyword `scale` is removed; scale positions to Earth radii before the call: `m(r; scale = 1 / 6371.2)` → `m(r ./ 6371.2)`.
