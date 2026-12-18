@@ -12,7 +12,7 @@ _sample(v) = SVector{3}(v)
 _sample_out(::AbstractMatrix, v::FrameVector) = SVector(v)
 _sample_out(_, v) = v
 
-const _SampleVector = AbstractVector{<:Union{AbstractVector, _Tagged}}
+const _SampleVector = AbstractVector{<:Union{AbstractVector, NTuple{3, Any}, _Tagged}}
 const _Batch = Union{_SampleVector, AbstractMatrix}
 # Times from the sample axis when it holds time values
 function _maybe_times(x, dim)
