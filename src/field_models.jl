@@ -18,13 +18,14 @@ function evalmodel end
 
 representation(::MagneticFieldModel) = Cartesian3
 
-"""Precompute time-dependent state at `t`."""
+"Extension hook called by [`at`](@ref): return `model` with time-only state precomputed at `t` (default: `model`)"
 freeze(model, t) = model
 
 """
-    at(model, t; from = nothing) -> callable `(𝐫; from, to)`
+    at(model, t; from = nothing)
 
-Bind `model` to `t`, precomputing time-only state and (when `from` is given) the rotation from `from` to the model's frame.
+Bind `model` to `t`, returning a callable `(𝐫; from, to)` with time-only state precomputed.
+Passing `from` sets the default input frame and caches its rotation for repeated calls.
 """
 function at(model, t; from = nothing)
     m = freeze(model, t)
