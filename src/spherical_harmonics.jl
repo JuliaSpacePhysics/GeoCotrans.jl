@@ -10,6 +10,9 @@ struct LazyPoly{T, N, A <: Tuple{Vararg{AbstractArray{<:Any, N}}}, R} <: Abstrac
 end
 
 Base.size(p::LazyPoly) = size(first(p.terms))
+Base.IndexStyle(::Type{<:LazyPoly{T, N, A}}) where {T, N, A} = _index_style(fieldtypes(A)...)
+_index_style(A) = IndexStyle(A)
+_index_style(A, B...) = IndexStyle(IndexStyle(A), _index_style(B...))
 @inline function Base.getindex(p::LazyPoly, i::Int...)
     @boundscheck checkbounds(p, i...)
     return evalpoly(p.α, map(c -> @inbounds(c[i...]), p.terms))
