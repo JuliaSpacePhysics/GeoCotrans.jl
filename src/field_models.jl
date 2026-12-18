@@ -46,6 +46,8 @@ struct At{M, C, R, T}
     t::T
 end
 
+frame(a::At) = frame(a.model)
+representation(a::At) = representation(a.model)
 (a::At)(𝐫; kw...) = _evaluate(a, 𝐫, a.t; kw...)
 (a::At)(xs::_Batch; dim = nothing, kw...) = isnothing(a.csys) ? a.model(xs, a.t; dim, kw...) :
     _map_samples(v -> a(v; kw...), xs; dim)

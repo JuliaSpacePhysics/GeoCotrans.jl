@@ -218,7 +218,7 @@ end
 
 @testitem "at" begin
     using Dates
-    using GeoCotrans: at
+    using GeoCotrans: at, evalmodel, frame, representation
 
     t = DateTime(2001, 1, 1, 2, 3, 4)
     x = GSM(3.0, 0.0, 1.0)
@@ -226,6 +226,8 @@ end
     @test_throws ArgumentError at(IGRF(), t)([3.0, 1.0, 0.5])
     @test at(IGRF(), t; from = GSM)(x; to = GEO) ≈ IGRF()(x, t; to = GEO)
     a = at(IGRF(), t; from = GSM)
+    native = (frame(a), representation(a))
+    @test Vector(a([3.0, 0.5, 1.0]; from = native)) ≈ evalmodel(IGRF(), 3.0, 0.5, 1.0, t)
     @test a([3.0, 0.0, 1.0]) ≈ IGRF()(x, t)
     @test a(GEO(1.5, 0.5, -0.5)) ≈ IGRF()(GEO(1.5, 0.5, -0.5), t)
     @test a(GEO(1.5, 0.5, -0.5); to = GSM) ≈ IGRF()(GEO(1.5, 0.5, -0.5), t; to = GSM)
