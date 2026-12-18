@@ -22,13 +22,13 @@ representation(::MagneticFieldModel) = Cartesian3
 freeze(model, t) = model
 
 """
-    B = at(model[, t]; from = nothing)
+    field = at(model[, t]; from = nothing)
 
-Precompute time-dependent state at `t` for repeated calls to `B(𝐫)`.
+Return a callable `field(𝐫)` with time-dependent state precomputed at `t`.
 Omit `t` when the model and frame conversions are time-independent.
 
 `from` sets the default input coordinate system and caches its rotation.
-`at(B; from)` rebinds `B` to another system.
+`at(field; from)` rebinds `field` to another system.
 """
 at(model, t = nothing; from = nothing) = _bind_from(freeze(model, t), t, from)
 
@@ -61,6 +61,7 @@ end
 frame(a::At) = frame(a.model)
 representation(a::At) = representation(a.model)
 (a::At)(𝐫; kw...) = _evaluate(a, 𝐫, a.t; kw...)
+(a::At)(x::Number, y::Number, z::Number; kw...) = a((x, y, z); kw...)
 function (a::At)(xs::_Batch; dim = nothing, from = nothing, kw...)
     b = isnothing(a.csys) ? at(a; from = _samples_csys(unwrap(xs), from)) : a
     return _map_samples(v -> b(v; from, kw...), xs; dim)

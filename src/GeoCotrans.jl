@@ -33,7 +33,7 @@ Transformations between geocentric reference frames, IGRF-14 geomagnetic field, 
 
 ## Geomagnetic field
 
-- [`IGRF`](@ref)`()`: IGRF-14 model, called as `model(𝐫, t; from, to)` (returns a [`FrameVector`](@ref)); combine models with `+`, bind a shared time with [`GeoCotrans.at`](@ref).
+- [`IGRF`](@ref)`()`: IGRF-14 model. Call `model(𝐫, t; from, to)`, combine models with `+`, or use [`GeoCotrans.at`](@ref) for repeated evaluation.
 - Custom fields: subtype [`GeoCotrans.MagneticFieldModel`](@ref), or build one from [`GeoCotrans.GaussCoefficients`](@ref) with [`GeoCotrans.SphericalHarmonicModel`](@ref).
 - [`magnetic_local_time`](@ref)`(pos, t; from)`: magnetic local time [h]; [`dipole_tilt`](@ref)`(t[, frame])`: dipole tilt [rad].
 
