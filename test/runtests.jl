@@ -249,15 +249,17 @@ end
     using Dates
     using GeoCotrans: at, frame, representation, SA, MagneticFieldModel
 
-    mutable struct GSMLinear <: MagneticFieldModel
+    mutable struct LinearField{F} <: MagneticFieldModel
+        f::F
         freezes::Int
     end
-    GeoCotrans.freeze(m::GSMLinear, t) = (m.freezes += 1; m)
-    GeoCotrans.frame(::GSMLinear) = GSM
-    GeoCotrans.evalmodel(::GSMLinear, x, y, z, t) = SA[x, 2y, 3z]
+    LinearField(f) = LinearField(f, 0)
+    GeoCotrans.frame(m::LinearField) = m.f
+    GeoCotrans.freeze(m::LinearField, t) = (m.freezes += 1; m)
+    GeoCotrans.evalmodel(::LinearField, x, y, z, t) = SA[x, 2y, 3z]
 
     t = DateTime(2001, 1, 1, 2, 3, 4)
-    m, l = IGRF(), GSMLinear(0)
+    m, l = IGRF(), LinearField(GSM)
     s = m + l + m
     terms(r, t; kw...) = 2 * m(r, t; kw...) + l(r, t; kw...)
     r = [1.2, 0.3, -0.5]
@@ -268,13 +270,29 @@ end
     @test s(GSM(r...), t; to = (GEO, Spherical)) ≈ terms(GSM(r...), t; to = (GEO, Spherical))
     @test at(s, t; from = GSM)(r; to = GEO) ≈ terms(r, t; from = GSM, to = GEO)
     bound, framed = at(s, t), at(s, t; from = GEO)
+    expected = terms(r, t; from = GSM)
     calls = l.freezes
-    @test only(bound([GSM(r...)])) ≈ terms(r, t; from = GSM)
-    @test at(framed; from = GSM)(r) ≈ terms(r, t; from = GSM)
+    @test only(bound([GSM(r...)])) ≈ expected
+    @test at(framed; from = GSM)(r) ≈ expected
     @test l.freezes == calls
     @test_throws ArgumentError at(framed, t + Day(1))
-    A = [r [3.0, 0.0, 1.0]]
-    @test s(A, [t, t]; dim = 2, from = GSM) ≈ reduce(hcat, [Vector(terms(p, t; from = GSM)) for p in eachcol(A)])
+
+    struct DeferredFrame{F} <: MagneticFieldModel
+        frames::F
+    end
+    GeoCotrans.freeze(d::DeferredFrame, t) = LinearField(d.frames[t])
+
+    t1 = t + Hour(1)
+    f0, f1 = GSW([-400.0, -20.0, 5.0]), GSW([-400.0, -30.0, 5.0])
+    d, p = DeferredFrame(Dict(t => f0, t1 => f1)), GEO(r...)
+    b0 = LinearField(f0)(p, t)
+    b1 = LinearField(f1)(p, t1)
+    @test (@inferred d(p, t)) ≈ b0
+    @test (d + m)([r r], [t, t1]; dim = 2, from = GEO) ≈ hcat(Vector(b0 + m(p, t)), Vector(b1 + m(p, t1)))
+
+    unframed = LinearField(nothing)
+    @test_throws ArgumentError unframed(p, t)
+    @test_throws ArgumentError at(unframed, t; from = GEO)
 end
 
 @testitem "GSW" begin

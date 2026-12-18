@@ -3,8 +3,8 @@
 
 Supertype of field models, called as `model(𝐫, t; from, to)` and summed with `+`.
 Single-position calls return a [`FrameVector`](@ref) in the output basis.
-Subtypes define [`frame`](@ref)`(m)` and [`evalmodel`](@ref)`(m, x₁, x₂, x₃, t)`,
-and optionally [`representation`](@ref)`(m)` (default `Cartesian3`) and [`freeze`](@ref)`(m, t)`.
+Define [`frame`](@ref) and [`evalmodel`](@ref) on the model returned by [`freeze`](@ref).
+[`representation`](@ref) defaults to `Cartesian3`.
 """
 abstract type MagneticFieldModel end
 
@@ -18,7 +18,7 @@ function evalmodel end
 
 representation(::MagneticFieldModel) = Cartesian3
 
-"Extension hook called by [`at`](@ref): return `model` with time-only state precomputed at `t` (default: `model`)"
+"Return the model to evaluate at `t` (default `model`). [`at`](@ref) reuses the result across positions."
 freeze(model, t) = model
 
 _materialize(model) = model
@@ -41,8 +41,14 @@ function _bind_from(m, t, from)
     return At(m, csys, _rotation_to(m, csys[1], t), t)
 end
 
+function _native_frame(m)
+    f = frame(m)
+    isnothing(f) && throw(ArgumentError("$(typeof(m)) has no native reference frame"))
+    return f
+end
+
 function _rotation_to(m, f, t)
-    mf = frame(m)
+    mf = _native_frame(m)
     # decided by type so `R` is inferable
     return Base.issingletontype(typeof(f)) && mf === f ? I : rotation(f, mf, t)
 end
@@ -63,7 +69,7 @@ end
 frame(a::At) = frame(a.model)
 representation(a::At) = representation(a.model)
 
-(m::MagneticFieldModel)(𝐫, t = nothing; kw...) = _bind_from(m, t, nothing)(𝐫; kw...)
+(m::MagneticFieldModel)(𝐫, t = nothing; kw...) = _bind_from(freeze(m, t), t, nothing)(𝐫; kw...)
 
 function (a::At)(𝐫; from = nothing, to = nothing, kw...)
     from_csys = _pos_csys(𝐫, from, something(a.csys, (nothing, Cartesian3)))
@@ -127,7 +133,7 @@ function evaluate_model(model, pos, t, from, out; kw...)
     return _rotate(_local_frame(csys..., model_pos), out, SVector{3}(B), t)
 end
 
-eval_csys(model, from) = (frame(model), representation(model))
+eval_csys(model, from) = (_native_frame(model), representation(model))
 evalmodel(m, ::AbstractRepresentation, 𝐫, t; kw...) = evalmodel(m, _components(𝐫)..., t; kw...)
 
 Base.:+(a::MagneticFieldModel, b::MagneticFieldModel) = FieldSum((_terms(a)..., _terms(b)...))
