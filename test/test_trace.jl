@@ -27,6 +27,12 @@
         # boundary start heading out of domain
         sol_in = trace(p_north, t, Tsit5(); dir = 1, rmin = 1.0)
         @test sol_in.t[end] == 0.0 && norm(sol_in.u[end]) ≈ 1.0
+
+        # `t` omitted: needs a static model and frame conversion
+        static = GeoCotrans.freeze(IGRF(), t)
+        @test trace(outer, Tsit5(); model = static).u[end] ≈ trace(outer, t, Tsit5()).u[end]
+        @test_throws ArgumentError trace(outer, Tsit5())
+        @test_throws ArgumentError trace(GSM(3.0, 0.5, 1.2), Tsit5(); model = static)
     end
 
     @testset "find_footpoint" begin

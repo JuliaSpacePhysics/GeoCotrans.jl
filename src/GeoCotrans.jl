@@ -41,9 +41,9 @@ Transformations between geocentric reference frames, IGRF-14 geomagnetic field, 
 
 Requires an OrdinaryDiffEq solver package to be loaded (e.g. `using OrdinaryDiffEqTsit5`).
 
-- [`trace`](@ref)`(pos, t, solver; model, dir, rmin, rmax, maxs)`: integrate a field line.
-- [`find_footpoint`](@ref)`(pos, t, solver; dir, rmin, ...)`: trace to the inner boundary `rmin`.
-- [`find_magnetic_equator`](@ref)`(pos, t, solver)`: |B| minimum along the field line.
+- [`trace`](@ref)`(pos[, t], solver; model, dir, rmin, rmax, maxs)`: integrate a field line.
+- [`find_footpoint`](@ref)`(pos[, t], solver; dir, rmin, ...)`: trace to the inner boundary `rmin`.
+- [`find_magnetic_equator`](@ref)`(pos[, t], solver)`: |B| minimum along the field line.
 
 ## References
 

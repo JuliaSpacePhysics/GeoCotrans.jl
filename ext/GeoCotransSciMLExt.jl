@@ -6,11 +6,11 @@ using LinearAlgebra: dot, normalize, norm
 
 import GeoCotrans: trace, find_footpoint, find_magnetic_equator
 
-function trace_setup(model, pos, t, from, rmin, rmax, maxs; dir = 1)
+function trace_setup(model, pos, from, rmin, rmax, maxs; dir = 1)
     dir in (1, -1) || throw(ArgumentError("dir must be 1 or -1, got $dir"))
     SV3 = SVector{3,Float64}
     from = _pos_csys(pos, from)
-    m = at(model, t; from = from[1])
+    m = at(model; from = from[1])
     u0 = SV3(to_cartesian(from[2], pos))
     rmin, rmax, maxs = Float64.((rmin, rmax, maxs))
     0 <= rmin < rmax || throw(ArgumentError("expected 0 ≤ rmin < rmax, got [$rmin, $rmax]"))
@@ -55,13 +55,15 @@ function solve_field_line(st, dir, solver, callbacks...; stop! = terminate!, kw.
     return solve(prob, solver; callback, kw...)
 end
 
-function trace(pos, t, solver; model=IGRF(), dir=1, from=nothing, rmin=1.0, rmax=10.0, maxs=100.0, callback=nothing, kw...)
-    st = trace_setup(model, pos, t, from, rmin, rmax, maxs; dir)
+trace(pos, t, solver; model=IGRF(), kw...) = trace(pos, solver; model=at(model, t), kw...)
+function trace(pos, solver; model=IGRF(), dir=1, from=nothing, rmin=1.0, rmax=10.0, maxs=100.0, callback=nothing, kw...)
+    st = trace_setup(model, pos, from, rmin, rmax, maxs; dir)
     return solve_field_line(st, dir, solver, callback; kw...)
 end
 
-function find_footpoint(pos, t, solver; model=IGRF(), dir=1, from=nothing, rmin=1.0, rmax=10.0, maxs=100.0, callback=nothing, kw...)
-    st = trace_setup(model, pos, t, from, rmin, rmax, maxs; dir)
+find_footpoint(pos, t, solver; model=IGRF(), kw...) = find_footpoint(pos, solver; model=at(model, t), kw...)
+function find_footpoint(pos, solver; model=IGRF(), dir=1, from=nothing, rmin=1.0, rmax=10.0, maxs=100.0, callback=nothing, kw...)
+    st = trace_setup(model, pos, from, rmin, rmax, maxs; dir)
     (; u0, B, F, rmin, rmax) = st
     if leaves_domain(u0, B, dir, rmin, rmax)
         r = norm(u0)
@@ -73,8 +75,9 @@ function find_footpoint(pos, t, solver; model=IGRF(), dir=1, from=nothing, rmin=
     return hit[] ? (; pos=FrameVector(F, sol.u[end]), s=sol.t[end]) : nothing
 end
 
-function find_magnetic_equator(pos, t, solver; model=IGRF(), from=nothing, rmin=1.0, rmax=10.0, maxs=100.0, callback=nothing, kw...)
-    st = trace_setup(model, pos, t, from, rmin, rmax, maxs)
+find_magnetic_equator(pos, t, solver; model=IGRF(), kw...) = find_magnetic_equator(pos, solver; model=at(model, t), kw...)
+function find_magnetic_equator(pos, solver; model=IGRF(), from=nothing, rmin=1.0, rmax=10.0, maxs=100.0, callback=nothing, kw...)
+    st = trace_setup(model, pos, from, rmin, rmax, maxs)
     (; u0, B, F) = st
     dBds = let B = B, ε = 1.0e-6
         u -> (Bu=B(u); nb=norm(Bu); (norm(B(u + (ε / nb) * Bu)) - nb) / ε)
