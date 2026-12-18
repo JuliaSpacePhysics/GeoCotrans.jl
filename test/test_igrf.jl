@@ -1,10 +1,11 @@
 @testitem "SphericalHarmonicModel" begin
     using Dates
-    using GeoCotrans: SphericalHarmonicModel, GaussCoefficients, IGRF_COEFFS, freeze, RE
+    using GeoCotrans: SphericalHarmonicModel, GaussCoefficients, IGRF_COEFFS, freeze, at, RE
     (; g, h) = freeze(IGRF(), Date(2015)).coeffs
     earth = (; radius = RE, frame = GEO)
     matrix = SphericalHarmonicModel("IGRF2015", GaussCoefficients(g, h); earth...)
     @test matrix.degree == matrix.order == 13
+    @test at(matrix; from = (GEO, Spherical))((1.0, 0.7, 2.0)) ≈ matrix(SphericalPoint(GEO, 1.0, 0.7, 2.0))
     axisym = SphericalHarmonicModel("axisymmetric", GaussCoefficients(g[:, 1:1], h[:, 1:1]); frame = GEO)
     @test axisym.order == 0
     @test matrix.coeffs[4, 2] == (g = g[5, 3], h = h[5, 3])

@@ -22,21 +22,27 @@ representation(::MagneticFieldModel) = Cartesian3
 freeze(model, t) = model
 
 """
-    at(model, t; from = nothing)
+    B = at(model[, t]; from = nothing)
 
-Bind `model` to `t`, returning a callable `(𝐫; from, to)` with time-only state precomputed.
-Passing `from` sets the default input frame and caches its rotation for repeated calls.
+Precompute time-dependent state at `t` for repeated calls to `B(𝐫)`.
+Omit `t` when the model and frame conversions are time-independent.
+
+`from` sets the default input coordinate system and caches its rotation.
+`at(B; from)` rebinds `B` to another system.
 """
-function at(model, t; from = nothing)
-    m = freeze(model, t)
+at(model, t = nothing; from = nothing) = _bind_from(freeze(model, t), t, from)
+
+function _bind_from(m, t, from)
     isnothing(from) && return At(m, nothing, I, t)
     csys = _csys(from)
-    f = csys[1]
-    _require_frame(f)
+    _require_frame(csys[1])
+    return At(m, csys, _rotation_to(m, csys[1], t), t)
+end
+
+function _rotation_to(m, f, t)
     mf = frame(m)
     # decided by type so `R` is inferable
-    R = Base.issingletontype(typeof(f)) && mf === f ? I : rotation(f, mf, t)
-    return At(m, csys, R, t)
+    return Base.issingletontype(typeof(f)) && mf === f ? I : rotation(f, mf, t)
 end
 
 struct At{M, C, R, T}
@@ -46,11 +52,19 @@ struct At{M, C, R, T}
     t::T
 end
 
+function at(a::At, t = a.t; from = a.csys)
+    same = isequal(t, a.t)
+    same || isnothing(a.t) || throw(ArgumentError("model is already bound to $(a.t), got t = $t"))
+    return _bind_from(same ? a.model : freeze(a.model, t), t, from)
+end
+
 frame(a::At) = frame(a.model)
 representation(a::At) = representation(a.model)
 (a::At)(𝐫; kw...) = _evaluate(a, 𝐫, a.t; kw...)
-(a::At)(xs::_Batch; dim = nothing, kw...) = isnothing(a.csys) ? a.model(xs, a.t; dim, kw...) :
-    _map_samples(v -> a(v; kw...), xs; dim)
+function (a::At)(xs::_Batch; dim = nothing, from = nothing, kw...)
+    b = isnothing(a.csys) ? at(a; from = _samples_csys(unwrap(xs), from)) : a
+    return _map_samples(v -> b(v; from, kw...), xs; dim)
+end
 _default_csys(::MagneticFieldModel) = (nothing, Cartesian3)
 _default_csys(a::At) = something(a.csys, (nothing, Cartesian3))
 evaluate_model(a::At{<:Any, <:Any, <:UniformScaling}, pos, ::Any, from, out; kw...) =
@@ -72,7 +86,8 @@ function evaluate_model(a::At, pos, ::Any, from, out; kw...)
     return evaluate_model(a.model, pos, a.t, from, out; kw...)
 end
 function Base.show(io::IO, a::At)
-    print(io, "at(", a.model, ", ", a.t)
+    print(io, "at(", a.model)
+    isnothing(a.t) || print(io, ", ", a.t)
     if !isnothing(a.csys)
         print(io, "; from = ", a.csys[2] === Cartesian3 ? a.csys[1] : a.csys)
     end
@@ -131,11 +146,9 @@ end
 frame(m::FieldSum) = _common(frame, m.models)
 representation(m::FieldSum) = _common(representation, m.models)
 freeze(m::FieldSum, t) = FieldSum(map(x -> freeze(x, t), m.models))
-function at(m::FieldSum, t; from = nothing)
-    isnothing(from) && return At(freeze(m, t), nothing, I, t)
-    csys = _csys(from)
-    _require_frame(csys[1])
-    return At(FieldSum(map(x -> at(x, t; from = csys), m.models)), csys, I, t)
-end
+# one rotation per term, as native frames can differ
+_rotation_to(m::FieldSum, f, t) = map(x -> _rotation_to(x, f, t), m.models)
+evaluate_model(a::At{<:FieldSum, <:Any, <:Tuple}, pos, ::Any, from, out; kw...) =
+    mapreduce((m, R) -> evaluate_model(At(m, a.csys, R, a.t), pos, a.t, from, out; kw...), +, a.model.models, a.R)
 evaluate_model(m::FieldSum, pos, t, from, out; kw...) = mapreduce(x -> evaluate_model(x, pos, t, from, out; kw...), +, m.models)
 Base.show(io::IO, m::FieldSum) = join(io, m.models, " + ")

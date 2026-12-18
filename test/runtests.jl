@@ -248,12 +248,15 @@ end
     using Dates
     using GeoCotrans: at, frame, representation, SA, MagneticFieldModel
 
-    struct GSMLinear <: MagneticFieldModel end
+    mutable struct GSMLinear <: MagneticFieldModel
+        freezes::Int
+    end
+    GeoCotrans.freeze(m::GSMLinear, t) = (m.freezes += 1; m)
     GeoCotrans.frame(::GSMLinear) = GSM
     GeoCotrans.evalmodel(::GSMLinear, x, y, z, t) = SA[x, 2y, 3z]
 
     t = DateTime(2001, 1, 1, 2, 3, 4)
-    m, l = IGRF(), GSMLinear()
+    m, l = IGRF(), GSMLinear(0)
     s = m + l + m
     terms(r, t; kw...) = 2 * m(r, t; kw...) + l(r, t; kw...)
     r = [1.2, 0.3, -0.5]
@@ -263,6 +266,12 @@ end
     @test (m + l)(GSM(r...), t) ≈ (l + m)(GSM(r...), t)
     @test s(GSM(r...), t; to = (GEO, Spherical)) ≈ terms(GSM(r...), t; to = (GEO, Spherical))
     @test at(s, t; from = GSM)(r; to = GEO) ≈ terms(r, t; from = GSM, to = GEO)
+    bound, framed = at(s, t), at(s, t; from = GEO)
+    calls = l.freezes
+    @test only(bound([GSM(r...)])) ≈ terms(r, t; from = GSM)
+    @test at(framed; from = GSM)(r) ≈ terms(r, t; from = GSM)
+    @test l.freezes == calls
+    @test_throws ArgumentError at(framed, t + Day(1))
     A = [r [3.0, 0.0, 1.0]]
     @test s(A, [t, t]; dim = 2, from = GSM) ≈ reduce(hcat, [Vector(terms(p, t; from = GSM)) for p in eachcol(A)])
 end

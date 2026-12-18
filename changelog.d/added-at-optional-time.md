@@ -1,0 +1,1 @@
+- `GeoCotrans.at(model; from)`: `t` may be omitted when nothing depends on time, and an already bound model can be rebound to another `from`.
