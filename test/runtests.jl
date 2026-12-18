@@ -5,7 +5,7 @@ using TestItems, TestItemRunner
 
 @testitem "JET static analysis" begin
     using JET
-    if JET.JET_AVAILABLE
+    if isdefined(JET, :JET_AVAILABLE) && JET.JET_AVAILABLE  # undefined in the old JET that Julia 1.10 resolves
         @test_call GeoCotrans.workload()
         @test_opt target_modules = (GeoCotrans,) GeoCotrans.workload()
     end
