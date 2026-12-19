@@ -21,6 +21,8 @@ representation(::MagneticFieldModel) = Cartesian3
 "Extension hook called by [`at`](@ref): return `model` with time-only state precomputed at `t` (default: `model`)"
 freeze(model, t) = model
 
+_materialize(model) = model
+
 """
     field = at(model[, t]; from = nothing)
 
@@ -30,7 +32,7 @@ Omit `t` when the model and frame conversions are time-independent.
 `from` sets the default input coordinate system and caches its rotation.
 `at(field; from)` rebinds `field` to another system.
 """
-at(model, t = nothing; from = nothing) = _bind_from(freeze(model, t), t, from)
+at(model, t = nothing; from = nothing) = _bind_from(_materialize(freeze(model, t)), t, from)
 
 function _bind_from(m, t, from)
     isnothing(from) && return At(m, nothing, I, t)
@@ -53,28 +55,38 @@ struct At{M, C, R, T}
 end
 
 function at(a::At, t = a.t; from = a.csys)
-    same = isequal(t, a.t)
-    same || isnothing(a.t) || throw(ArgumentError("model is already bound to $(a.t), got t = $t"))
-    return _bind_from(same ? a.model : freeze(a.model, t), t, from)
+    isequal(t, a.t) && return _bind_from(a.model, t, from)
+    isnothing(a.t) || throw(ArgumentError("model is already bound to $(a.t), got t = $t"))
+    return at(a.model, t; from)
 end
 
 frame(a::At) = frame(a.model)
 representation(a::At) = representation(a.model)
-(a::At)(𝐫; kw...) = _evaluate(a, 𝐫, a.t; kw...)
+
+(m::MagneticFieldModel)(𝐫, t = nothing; kw...) = _bind_from(m, t, nothing)(𝐫; kw...)
+
+function (a::At)(𝐫; from = nothing, to = nothing, kw...)
+    from_csys = _pos_csys(𝐫, from, something(a.csys, (nothing, Cartesian3)))
+    _require_frame(from_csys[1])
+    to_csys = _csys(to, from_csys)
+    pos = _sample(𝐫)
+    out = to_csys[2] === Cartesian3 ? to_csys[1] : _local_frame(to_csys..., transform_position(from_csys..., to_csys..., pos, a.t))
+    return FrameVector(out, evaluate_model(a, pos, from_csys, out; kw...))
+end
+
 (a::At)(x::Number, y::Number, z::Number; kw...) = a((x, y, z); kw...)
 function (a::At)(xs::_Batch; dim = nothing, from = nothing, kw...)
     b = isnothing(a.csys) ? at(a; from = _samples_csys(unwrap(xs), from)) : a
     return _map_samples(v -> b(v; from, kw...), xs; dim)
 end
-_default_csys(::MagneticFieldModel) = (nothing, Cartesian3)
-_default_csys(a::At) = something(a.csys, (nothing, Cartesian3))
-evaluate_model(a::At{<:Any, <:Any, <:UniformScaling}, pos, ::Any, from, out; kw...) =
+
+evaluate_model(a::At{<:Any, <:Any, <:UniformScaling}, pos, from, out; kw...) =
     evaluate_model(a.model, pos, a.t, from, out; kw...)
 
 _ref_frame(f::AbstractReferenceFrame) = f
 _ref_frame(b::AbstractBasis) = _ref_frame(parent_frame(b))
 
-function evaluate_model(a::At, pos, ::Any, from, out; kw...)
+function evaluate_model(a::At, pos, from, out; kw...)
     f, mf = a.csys[1], frame(a.model)
     if from[1] == f
         pos = a.R * to_cartesian(from[2], pos)
@@ -95,23 +107,12 @@ function Base.show(io::IO, a::At)
     return print(io, ")")
 end
 
-@inline (m::MagneticFieldModel)(𝐫, t = nothing; kw...) = _evaluate(m, 𝐫, t; kw...)
-
-@inline function _evaluate(m, 𝐫, t; from = nothing, to = nothing, kw...)
-    from_csys = _pos_csys(𝐫, from, _default_csys(m))
-    _require_frame(from_csys[1])
-    to_csys = _csys(to, from_csys)
-    pos = _sample(𝐫)
-    out = to_csys[2] === Cartesian3 ? to_csys[1] : _local_frame(to_csys..., transform_position(from_csys..., to_csys..., pos, t))
-    return FrameVector(out, evaluate_model(m, pos, t, from_csys, out; kw...))
-end
-
 _components(c::_Tagged) = Tuple(c)
 _components(𝐫) = 𝐫
 
-@inline (m::MagneticFieldModel)(xs::_Batch; dim = nothing, kw...) = m(xs, _maybe_times(xs, dim); dim, kw...)
+(m::MagneticFieldModel)(xs::_Batch; dim = nothing, kw...) = m(xs, _maybe_times(xs, dim); dim, kw...)
 # one time: bind it once with `at`, which hoists time-only work; per-sample times evaluate directly, as `at` costs more than one evaluation
-@inline function (m::MagneticFieldModel)(xs::_Batch, ts; dim = nothing, from = nothing, kw...)
+function (m::MagneticFieldModel)(xs::_Batch, ts; dim = nothing, from = nothing, kw...)
     csys = _samples_csys(unwrap(xs), from)
     return _map_samples(xs, ts; dim, pointwise = (v, t) -> m(v, t; from, kw...)) do t
         a = at(m, t; from = csys)
@@ -119,9 +120,6 @@ _components(𝐫) = 𝐫
     end
 end
 
-# Evaluation pipeline: `_evaluate` (parse `from`/`to`, wrap `FrameVector`) ->
-# `evaluate_model` (combinators like `At`, `FieldSum` operating on `(from, out)`) ->
-# `evalmodel` / `eval_csys` (leaf models in their native frame).
 function evaluate_model(model, pos, t, from, out; kw...)
     csys = eval_csys(model, from)
     model_pos = transform_position(from..., csys..., pos, t)
@@ -147,9 +145,10 @@ end
 frame(m::FieldSum) = _common(frame, m.models)
 representation(m::FieldSum) = _common(representation, m.models)
 freeze(m::FieldSum, t) = FieldSum(map(x -> freeze(x, t), m.models))
+_materialize(m::FieldSum) = FieldSum(map(_materialize, m.models))
 # one rotation per term, as native frames can differ
 _rotation_to(m::FieldSum, f, t) = map(x -> _rotation_to(x, f, t), m.models)
-evaluate_model(a::At{<:FieldSum, <:Any, <:Tuple}, pos, ::Any, from, out; kw...) =
-    mapreduce((m, R) -> evaluate_model(At(m, a.csys, R, a.t), pos, a.t, from, out; kw...), +, a.model.models, a.R)
+evaluate_model(a::At{<:FieldSum, <:Any, <:Tuple}, pos, from, out; kw...) =
+    mapreduce((m, R) -> evaluate_model(At(m, a.csys, R, a.t), pos, from, out; kw...), +, a.model.models, a.R)
 evaluate_model(m::FieldSum, pos, t, from, out; kw...) = mapreduce(x -> evaluate_model(x, pos, t, from, out; kw...), +, m.models)
 Base.show(io::IO, m::FieldSum) = join(io, m.models, " + ")

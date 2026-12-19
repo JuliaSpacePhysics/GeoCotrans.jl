@@ -118,7 +118,7 @@ frame(m::SphericalHarmonicModel) = m.frame
 representation(::SphericalHarmonicModel) = Spherical
 
 @inline function _expansion(m::SphericalHarmonicModel, t)
-    c = _coeffs_at(m.coeffs, t)
+    c = freeze(m, t).coeffs
     return Irregular(Schmidt, c.g, c.h; scale = -1, degree = m.degree, order = m.order)
 end
 
@@ -128,13 +128,11 @@ evalmodel(m::SphericalHarmonicModel, ::Representation{:Cartesian3}, 𝐫, t) =
     gradient(_expansion(m, t), 𝐫)
 
 eval_csys(m::SphericalHarmonicModel, from) = from == (m.frame, Spherical) ? from : (m.frame, Cartesian3)
-_coeffs_at(c::GaussCoefficients, _) = c
-_coeffs_at(c::TimeVaryingGaussCoefficients, t) = c(t)
 
-function freeze(m::SphericalHarmonicModel{<:TimeVaryingGaussCoefficients}, t)
-    c = m.coeffs(t)
-    return SphericalHarmonicModel(m.name, GaussCoefficients(collect(c.g), collect(c.h)), m.radius, m.degree, m.order, m.frame)
-end
+_with_coeffs(m::SphericalHarmonicModel, c) = SphericalHarmonicModel(m.name, c, m.radius, m.degree, m.order, m.frame)
+freeze(m::SphericalHarmonicModel{<:TimeVaryingGaussCoefficients}, t) = _with_coeffs(m, m.coeffs(t))
+_materialize(m::SphericalHarmonicModel{<:GaussCoefficients{<:LazyPoly}}) =
+    _with_coeffs(m, GaussCoefficients(collect(m.coeffs.g), collect(m.coeffs.h)))
 
 function Base.show(io::IO, m::SphericalHarmonicModel)
     print(io, "SphericalHarmonicModel(name=", m.name, ", radius=", m.radius, ", degree=", m.degree, ", order=", m.order)
