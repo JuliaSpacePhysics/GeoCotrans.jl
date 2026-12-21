@@ -209,7 +209,7 @@ end
 
     # identity
     @test rotation(GEI => GEI, t) == I
-    @test_throws "no method matching rotation" rotation(GeoCotrans.Frame{:FOO}() => GEO, t)
+    @test_throws "no rotation is defined" rotation(GeoCotrans.Frame{:FOO}() => GEO, t)
 
     frames = (GEI, GEO, GSM, GSE, MAG, SM, J2000)
     for F1 in frames, F2 in frames

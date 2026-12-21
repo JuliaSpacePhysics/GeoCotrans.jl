@@ -14,7 +14,7 @@ _depth(f::AbstractBasis) = _depth(parent_frame(f)) + 1
 _wide(x) = x * 1.0
 
 # stops `Frame` pairs with no path from recursing via the method below
-rotation(a::Frame, b::Frame, t) = throw(MethodError(rotation, (a, b, t)))
+rotation(a::Frame, b::Frame, t) = throw(ArgumentError("no rotation is defined from $a to $b"))
 rotation(a::AbstractBasis, b::AbstractBasis, t) = _rotate(a, b, one(SMatrix{3, 3, Float64}), t)
 
 # Apply `rotation(a, b, t)` to `x`
