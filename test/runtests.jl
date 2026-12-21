@@ -44,6 +44,10 @@ end
     @test repr("text/plain", v) == "GEO(1, 2, 3)"
     @test v .* 2 === GEO(2, 4, 6) && v .+ GEO(1, 1, 1) === GEO(2, 3, 4)
     @test [v, v] .+ GEO(1, 0, 0) == [GEO(2, 2, 3), GEO(2, 2, 3)]
+    @test SphericalPoint.(GEO, [1.0, 2.0], [0.5, 1.0], [0.0, 1.0]) ==
+        [SphericalPoint(GEO, 1.0, 0.5, 0.0), SphericalPoint(GEO, 2.0, 1.0, 1.0)]
+    @test transform.(Spherical, [GEO(1.0, 0.0, 0.0), GEO(0.0, 1.0, 0.0)]) ==
+        [transform(Spherical, GEO(1.0, 0.0, 0.0)), transform(Spherical, GEO(0.0, 1.0, 0.0))]
     @test IGRF().(GEO(1.5, 0.0, 0.0), [DateTime(2020), DateTime(2021)]) isa Vector{FrameVector{Frame{:GEO}, Float64}}
     @test SVector(v) === SVector(1, 2, 3) && SVector{3, Float64}(v) === SVector(1.0, 2.0, 3.0) && Vector(v) == [1, 2, 3] && Tuple(v) === (1, 2, 3)
     @test_throws MethodError rotation(GEO => GSM, DateTime(2020)) * v

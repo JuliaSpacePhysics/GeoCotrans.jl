@@ -28,6 +28,8 @@ const Geodetic = Representation{:Geodetic}()
 Base.Symbol(::Frame{S}) where {S} = S
 Base.show(io::IO, f::Frame) = print(io, Symbol(f))
 Base.show(io::IO, ::Representation{S}) where {S} = print(io, S)
+Base.broadcastable(b::AbstractBasis) = Ref(b)
+Base.broadcastable(r::AbstractRepresentation) = Ref(r)
 # Parametrized bases/frames opt into value equality/hashing by defining `_frame_key(f)` as a tuple of `(Type, fields...)`.
 _frame_key(::AbstractBasis) = nothing
 Base.:(==)(a::AbstractBasis, b::AbstractBasis) =
