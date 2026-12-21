@@ -53,7 +53,7 @@ Requires an OrdinaryDiffEq solver package to be loaded (e.g. `using OrdinaryDiff
 module GeoCotrans
 using Dates
 using LinearAlgebra
-using SolidHarmonicExpansions: Irregular, Schmidt, gradient
+using SolidHarmonicExpansions: Irregular, Schmidt, gradient, pack
 using SolidHarmonicExpansions: SphericalPoint as SHESphericalPoint
 using StaticArrays
 using TimeseriesUtilities: axiskeys, mapsamples, rebuild, resolve_dim, unwrap

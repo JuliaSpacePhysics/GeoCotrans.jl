@@ -1,0 +1,1 @@
+- Fields bound with `GeoCotrans.at` evaluate `IGRF` about 25% faster.

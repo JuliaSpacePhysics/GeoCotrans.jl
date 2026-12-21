@@ -117,10 +117,9 @@ _first_coeffs(c::TimeVaryingGaussCoefficients) = first(first(c.pieces))
 frame(m::SphericalHarmonicModel) = m.frame
 representation(::SphericalHarmonicModel) = Spherical
 
-@inline function _expansion(m::SphericalHarmonicModel, t)
-    c = freeze(m, t).coeffs
-    return Irregular(Schmidt, c.g, c.h; scale = -1, degree = m.degree, order = m.order)
-end
+@inline _expansion(m::SphericalHarmonicModel, t) = _expansion(freeze(m, t).coeffs, m)
+@inline _expansion(c::GaussCoefficients, m) = Irregular(Schmidt, c.g, c.h; scale = -1, degree = m.degree, order = m.order)
+@inline _expansion(packed, m) = packed
 
 evalmodel(m::SphericalHarmonicModel, r, θ, φ, t) =
     gradient(_expansion(m, t), SHESphericalPoint(r, θ, φ))
@@ -131,8 +130,12 @@ eval_csys(m::SphericalHarmonicModel, from) = from == (m.frame, Spherical) ? from
 
 _with_coeffs(m::SphericalHarmonicModel, c) = SphericalHarmonicModel(m.name, c, m.radius, m.degree, m.order, m.frame)
 freeze(m::SphericalHarmonicModel{<:TimeVaryingGaussCoefficients}, t) = _with_coeffs(m, m.coeffs(t))
-_materialize(m::SphericalHarmonicModel{<:GaussCoefficients{<:LazyPoly}}) =
-    _with_coeffs(m, GaussCoefficients(collect(m.coeffs.g), collect(m.coeffs.h)))
+function _materialize(m::SphericalHarmonicModel{<:GaussCoefficients})
+    (; g, h) = m.coeffs
+    # `pack` converts coefficients to Float64, which e.g. dual numbers do not support
+    packable = promote_type(eltype(g), eltype(h)) <: Base.IEEEFloat
+    return _with_coeffs(m, packable ? pack(_expansion(m.coeffs, m)) : GaussCoefficients(collect(g), collect(h)))
+end
 
 function Base.show(io::IO, m::SphericalHarmonicModel)
     print(io, "SphericalHarmonicModel(name=", m.name, ", radius=", m.radius, ", degree=", m.degree, ", order=", m.order)

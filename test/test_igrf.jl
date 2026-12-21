@@ -1,6 +1,6 @@
 @testitem "SphericalHarmonicModel" begin
     using Dates
-    using GeoCotrans: SphericalHarmonicModel, GaussCoefficients, IGRF_COEFFS, freeze, at, RE
+    using GeoCotrans: SphericalHarmonicModel, GaussCoefficients, TimeVaryingGaussCoefficients, IGRF_COEFFS, freeze, at, RE
     (; g, h) = freeze(IGRF(), Date(2015)).coeffs
     earth = (; radius = RE, frame = GEO)
     matrix = SphericalHarmonicModel("IGRF2015", GaussCoefficients(g, h); earth...)
@@ -38,6 +38,15 @@
     @test_throws DomainError m(p, DateTime(2030, 1, 2))
     @test_throws DomainError m(p, DateTime(1964, 12, 31))
     @test_throws ArgumentError m([1.0, 0.5, 0.5], DateTime(2020))
+
+    # a bound field matches the direct call at the coefficients' precision
+    for T in (Float64, BigFloat)
+        c = GaussCoefficients(T.(g), T.(h))
+        model = SphericalHarmonicModel("varying", TimeVaryingGaussCoefficients([t0, t1], [c, c]); frame = GEO)
+        B = @inferred at(model, t)(p)
+        @test eltype(B) === T
+        @test B ≈ model(p, t)
+    end
 end
 
 @testitem "IGRF calculation" begin
