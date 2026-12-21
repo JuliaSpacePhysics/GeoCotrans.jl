@@ -45,10 +45,11 @@ _require_frame(b::AbstractBasis) = throw(ArgumentError("$(repr(b)) is a vector b
 """
     FrameVector(frame, x, y, z)
 
-Cartesian 3-vector tagged with reference frame or basis `frame`.
+3-vector tagged with reference frame or local basis `frame`.
 
 Supports within-frame 3D vector algebra (mixing frames throws) and broadcasts as a scalar.
-Not an `AbstractVector`: access components via `v.x`/`v.y`/`v.z` or `v[i]`, or extract with `SVector(v)`, `Vector(v)`, or `Tuple(v)`.
+Not an `AbstractVector`: destructure (`Br, Bθ, Bφ = B`), index (`v[i]`), or extract with
+`SVector(v)`, `Vector(v)`, or `Tuple(v)`.
 """
 struct FrameVector{F <: AbstractBasis, T}
     frame::F
