@@ -7,6 +7,7 @@ Define [`frame`](@ref) and [`evalmodel`](@ref) on the model returned by [`freeze
 [`representation`](@ref) defaults to `Cartesian3`.
 """
 abstract type MagneticFieldModel end
+Base.broadcastable(m::MagneticFieldModel) = Ref(m)
 
 """
     evalmodel(model, x₁, x₂, x₃, t) -> 3-vector
@@ -31,6 +32,8 @@ Omit `t` when the model and frame conversions are time-independent.
 
 `from` sets the default input coordinate system and caches its rotation.
 `at(field; from)` rebinds `field` to another system.
+
+For a matrix with one position per column, use `field(X; dim = 2)`.
 """
 at(model, t = nothing; from = nothing) = _bind_from(_materialize(freeze(model, t)), t, from)
 
@@ -59,6 +62,7 @@ struct At{M, C, R, T}
     R::R
     t::T
 end
+Base.broadcastable(a::At) = Ref(a)
 
 function at(a::At, t = a.t; from = a.csys)
     isequal(t, a.t) && return _bind_from(a.model, t, from)
@@ -81,7 +85,12 @@ function (a::At)(𝐫; from = nothing, to = nothing, kw...)
 end
 
 (a::At)(x::Number, y::Number, z::Number; kw...) = a((x, y, z); kw...)
-function (a::At)(xs::_Batch; dim = nothing, from = nothing, kw...)
+function (a::At)(xs::AbstractMatrix; dim = nothing, from = nothing, kw...)
+    b = isnothing(a.csys) ? at(a; from = _csys(from)) : a
+    return _map_samples(v -> b(v; from, kw...), xs; dim)
+end
+function (a::At)(xs::_SampleVector; dim = nothing, from = nothing, kw...)
+    Base.depwarn("Passing a vector of positions to a field returned by at is deprecated. Use field.(positions) instead.", :At)
     b = isnothing(a.csys) ? at(a; from = _samples_csys(unwrap(xs), from)) : a
     return _map_samples(v -> b(v; from, kw...), xs; dim)
 end

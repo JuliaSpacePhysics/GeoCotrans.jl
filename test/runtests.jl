@@ -244,7 +244,7 @@ end
     @test_throws DimensionMismatch a(ones(4, 2); dim = 2)
     @test a(permutedims(A); dim = 1) ≈ permutedims(expected)
     gsm = [GSM(c) for c in eachcol(A)]
-    @test IGRF()(gsm, t) ≈ at(IGRF(), t)(gsm) ≈ [GSM(c) for c in eachcol(expected)]
+    @test IGRF()(gsm, t) ≈ at(IGRF(), t).(gsm) ≈ a.(gsm)
     @test IGRF()([s, SphericalPoint(GEO, 3.0, 0.5, 1.0)], t; from = Spherical) ≈ [IGRF()(s, t), IGRF()(SphericalPoint(GEO, 3.0, 0.5, 1.0), t)]
     @test_throws ArgumentError IGRF()(A, t; dim = 2)
 end
@@ -276,7 +276,7 @@ end
     bound, framed = at(s, t), at(s, t; from = GEO)
     expected = terms(r, t; from = GSM)
     calls = l.freezes
-    @test only(bound([GSM(r...)])) ≈ expected
+    @test only(bound.([GSM(r...)])) ≈ expected
     @test at(framed; from = GSM)(r) ≈ expected
     @test l.freezes == calls
     @test_throws ArgumentError at(framed, t + Day(1))
