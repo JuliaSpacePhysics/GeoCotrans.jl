@@ -49,6 +49,13 @@ field = GeoCotrans.at(model, t; from = (GEO, Spherical))
 B_eq = field.(1.0, π/2, φs)
 ```
 
+Pass `SphericalGrid(frame, r, θ, φ)` to evaluate on a grid (scalars add no axis). For harmonic models like `IGRF()` in their native frame (`GEO`), this is much faster than broadcasting across many longitudes:
+
+```julia
+grid = SphericalGrid(GEO, 1.0, range(0, π, 181), range(-π, π, 361))
+B = model(grid, t)  # 181×361 local spherical [Br, Bθ, Bφ] (θ × φ)
+```
+
 Models combine by addition:
 
 ```julia

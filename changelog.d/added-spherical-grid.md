@@ -1,0 +1,1 @@
+- `SphericalGrid(frame, r, θ, φ)`: evaluate field models on spherical grids; for `IGRF` in `GEO`, about 10 times faster than broadcasting on a 1° map.
