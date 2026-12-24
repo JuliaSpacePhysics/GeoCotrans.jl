@@ -299,6 +299,44 @@ end
     @test_throws ArgumentError at(unframed, t; from = GEO)
 end
 
+@testitem "SphericalGrid" begin
+    using Dates
+    using GeoCotrans: at, frame, representation, MagneticFieldModel, SA
+
+    # stands in for an external field model, native to GSM
+    struct LinearGSM <: MagneticFieldModel end
+    GeoCotrans.frame(::LinearGSM) = GSM
+    GeoCotrans.evalmodel(::LinearGSM, x, y, z, t) = SA[x, 2y, 3z]
+
+    t = DateTime(2001, 1, 1, 2, 3, 4)
+    θs, φs = range(0, π, 5), range(-π, π, 7)
+    surface = [(1 - 0.00335 * cos(θ)^2, θ) for θ in θs]  # flattened Earth
+    lats, lons = Float32[60, 0, -45], Float32[-120, 5, 90]  # axes as read from a data file
+    cases = (
+        "global map" => (SphericalGrid(GEO, 1.0, θs, φs), [SphericalPoint(GEO, 1.0, θ, φ) for θ in θs, φ in φs]),
+        "GSM volume" => (SphericalGrid(GSM, [2, 5], θs, φs), [SphericalPoint(GSM, r, θ, φ) for r in [2, 5], θ in θs, φ in φs]),
+        "ellipsoid" => (SphericalGrid(GEO, surface, φs), [SphericalPoint(GEO, r, θ, φ) for (r, θ) in surface, φ in φs]),
+        "Float32 axes" => (
+            SphericalGrid(GEO, 1.0, deg2rad.(90 .- lats), deg2rad.(lons)),
+            [SphericalPoint(GEO, 1.0, deg2rad(90 - lat), deg2rad(lon)) for lat in lats, lon in lons],
+        ),
+    )
+    @testset "$name" for (name, (grid, points)) in cases
+        for model in (IGRF(), IGRF() + LinearGSM()), to in (nothing, GSM, Geodetic)
+            B, ref = model(grid, t; to), at(model, t).(points; to)
+            @test B ≈ ref
+        end
+    end
+
+    # a field bound to one frame accepts grids in another; an explicit `from` must match the grid
+    grid, points = last(cases[2])
+    @test (frame(grid), representation(grid), size(grid)) == (GSM, Spherical, (2, 5, 7))
+    @test repr(grid) == "SphericalGrid(GSM, size=(2, 5, 7))"
+    field = at(IGRF(), t; from = GEO)
+    @test field(grid) ≈ field.(points)
+    @test_throws ArgumentError field(grid; from = GEO)
+end
+
 @testitem "GSW" begin
     using Dates
     using LinearAlgebra

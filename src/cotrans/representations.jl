@@ -33,6 +33,7 @@ end
 Inverse of [`car2sph`](@ref).
 """
 function sph2car(r, θ, φ)
+    r, θ, φ = promote(r, θ, φ)
     sinθ, cosθ = sincos(θ)
     sinφ, cosφ = sincos(φ)
     return SA[r * sinθ * cosφ, r * sinθ * sinφ, r * cosθ]
