@@ -53,7 +53,7 @@ Models combine by addition:
 
 ```julia
 using TsyganenkoModels
-model = T89(2) + IGRF() # Kp level = 2
+model = T89(2) + IGRF() # Kp = 1
 ```
 
 ## Field line tracing
