@@ -38,7 +38,7 @@ For a matrix with one position per column, use `field(X; dim = 2)`.
 at(model, t = nothing; from = nothing) = _bind_from(_materialize(freeze(model, t)), t, from)
 
 function _bind_from(m, t, from)
-    isnothing(from) && return At(m, nothing, I, t)
+    isnothing(from) && return At(m, nothing, _rotation_to(m, nothing, t), t)
     csys = _csys(from)
     _require_frame(csys[1])
     return At(m, csys, _rotation_to(m, csys[1], t), t)
@@ -51,6 +51,7 @@ function _native_frame(m)
 end
 
 function _rotation_to(m, f, t)
+    isnothing(f) && return I
     mf = _native_frame(m)
     # decided by type so `R` is inferable
     return Base.issingletontype(typeof(f)) && mf === f ? I : rotation(f, mf, t)
@@ -95,13 +96,11 @@ function (a::At)(xs::_SampleVector; dim = nothing, from = nothing, kw...)
     return _map_samples(v -> b(v; from, kw...), xs; dim)
 end
 
-evaluate_model(a::At{<:Any, <:Any, <:UniformScaling}, pos, from, out; kw...) =
-    evaluate_model(a.model, pos, a.t, from, out; kw...)
-
 _ref_frame(f::AbstractReferenceFrame) = f
 _ref_frame(b::AbstractBasis) = _ref_frame(parent_frame(b))
 
 function evaluate_model(a::At, pos, from, out; kw...)
+    a.R isa UniformScaling && return evaluate_model(a.model, pos, a.t, from, out; kw...)
     f, mf = a.csys[1], frame(a.model)
     if from[1] == f
         pos = a.R * to_cartesian(from[2], pos)
@@ -163,7 +162,9 @@ freeze(m::FieldSum, t) = FieldSum(map(x -> freeze(x, t), m.models))
 _materialize(m::FieldSum) = FieldSum(map(_materialize, m.models))
 # one rotation per term, as native frames can differ
 _rotation_to(m::FieldSum, f, t) = map(x -> _rotation_to(x, f, t), m.models)
-evaluate_model(a::At{<:FieldSum, <:Any, <:Tuple}, pos, from, out; kw...) =
-    mapreduce((m, R) -> evaluate_model(At(m, a.csys, R, a.t), pos, from, out; kw...), +, a.model.models, a.R)
-evaluate_model(m::FieldSum, pos, t, from, out; kw...) = mapreduce(x -> evaluate_model(x, pos, t, from, out; kw...), +, m.models)
+function evaluate_model(a::At{<:FieldSum}, pos, from, out; kw...)
+    return reduce(+, map(a.model.models, a.R) do m, R
+        evaluate_model(At(m, a.csys, R, a.t), pos, from, out; kw...)
+    end)
+end
 Base.show(io::IO, m::FieldSum) = join(io, m.models, " + ")
