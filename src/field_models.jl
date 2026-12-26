@@ -91,7 +91,7 @@ function (a::At)(xs::AbstractMatrix; dim = nothing, from = nothing, kw...)
     return _map_samples(v -> b(v; from, kw...), xs; dim)
 end
 function (a::At)(xs::_SampleVector; dim = nothing, from = nothing, kw...)
-    Base.depwarn("Passing a vector of positions to a field returned by at is deprecated. Use field.(positions) instead.", :At)
+    Base.depwarn("Passing a vector of positions to a field returned by at is deprecated. Use at(model, t; from = ...).(positions) or model(positions, t) instead.", :At)
     b = isnothing(a.csys) ? at(a; from = _samples_csys(unwrap(xs), from)) : a
     return _map_samples(v -> b(v; from, kw...), xs; dim)
 end

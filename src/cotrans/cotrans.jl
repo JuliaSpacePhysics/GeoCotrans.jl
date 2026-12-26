@@ -83,19 +83,21 @@ end
     return _tagged(c1..., _converter(c0, c1, t)(x))
 end
 
-@inline transform(To, x::_SampleVector, t; dim = nothing) = _transform_tagged(To, x, t; dim)
-@inline transform(To, x::_SampleVector; dim = nothing) = _transform_tagged(To, x, _maybe_times(x, dim); dim)
+@inline transform(To, x::_SampleVector, t; dim = nothing) = _transform_samples(nothing => To, x, t; dim)
+@inline transform(To, x::_SampleVector; dim = nothing) = _transform_samples(nothing => To, x, _maybe_times(x, dim); dim)
+@inline transform(p::Pair, x::_SampleVector, t; dim = nothing) = _transform_samples(p, x, t; dim)
+@inline transform(p::Pair, x::_SampleVector; dim = nothing) = _transform_samples(p, x, _maybe_times(x, dim); dim)
 
 # one converter when the element type fixes the coordinate system, else per sample
-@inline function _transform_tagged(spec, x, t; dim = nothing)
-    c0 = _eltype_csys(eltype(unwrap(x)))
-    isnothing(c0) && return _map_samples(t -> v -> transform(spec, v, t), x, t; dim)
-    from, to = spec isa Pair ? spec : (nothing, spec)
-    c0 = _merge_csys(from, c0)
+@inline function _transform_samples((from, to)::Pair, x, t; dim = nothing)
+    U = unwrap(x)
+    c0 = _samples_csys(U, from)
+    isnothing(c0) && return _map_samples(t -> v -> transform(from => to, v, t), x, t; dim)
     c1 = _to_csys(to, c0[1])
+    tag = _may_have_tags(U) ? (v -> _tagged(c1..., v)) : identity
     return _map_samples(x, t; dim) do t
         g = _converter(c0, c1, t)
-        v -> _tagged(c1..., g(v))
+        v -> tag(g(v))
     end
 end
 
@@ -112,18 +114,16 @@ _tagged(::Frame{:GEO}, ::Representation{:Geodetic}, x) = GeodeticPoint(x[1], x[2
     return x -> from_cartesian(r1, R * to_cartesian(r0, x))
 end
 
-@inline transform(p::Pair, x, t = nothing) = _apply(_converter(p, t), x)
+_check_raw_coords(x) = eltype(x) <: Number || all(c -> c isa Number, x) ||
+    throw(ArgumentError("expected numeric 3-vector coordinates, got $(typeof(x))"))
+
+@inline function transform(p::Pair, x, t = nothing)
+    _check_raw_coords(x)
+    return _apply(_converter(p, t), x)
+end
 transform(p::Pair, x::Tuple, t = nothing) = transform(p, SVector(x), t)
 _apply(g, x) = g(x)
 _apply(g, x::AbstractArray) = rebuild(x, g(unwrap(x)))
-
-# resolve specs once, outside the per-sample loop
-function transform(p::Pair, x::_SampleVector, t; dim = nothing)
-    _may_have_tags(unwrap(x)) && return _transform_tagged(p, x, t; dim)
-    c0, c1 = _pair_csys(p)
-    return _map_samples(t -> _converter(c0, c1, t), x, t; dim)
-end
-transform(p::Pair, x::_SampleVector; dim = nothing) = transform(p, x, _maybe_times(x, dim); dim)
 
 @inline function transform(p::Pair, A::AbstractMatrix, t; dim = nothing)
     c0, c1 = _pair_csys(p)

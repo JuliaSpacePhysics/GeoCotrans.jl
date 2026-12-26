@@ -398,6 +398,7 @@ end
     @test transform(GSM => Spherical, x) ≈ car2sph(x)
     @test transform(Spherical, gei) ≈ SphericalPoint(GEI, car2sph(gei))
     @test transform(GEO => Geodetic, [x x]; dim = 2) ≈ hcat(GeoCotrans.car2gdz(x), GeoCotrans.car2gdz(x))
+    @test transform(GEO => Geodetic, [x, x]) ≈ [GeoCotrans.car2gdz(x), GeoCotrans.car2gdz(x)]
     @test_throws "needs a time" transform(GSM, gei)
     @test_throws "needs a time" rotation(GEO => MAG)
     @test_throws ArgumentError transform(Spherical, ENUBasis(g)(1, 2, 3))
@@ -435,6 +436,9 @@ end
     @test transform(GSM, [v_gsw], [t]) ≈ [gsm]
     @test_throws ArgumentError transform(GSE => GSM, [gei], t)
     @test_throws ArgumentError transform(GSE => GSM, FrameVector[gei], t)  # tags behind an abstract eltype
+    @test_throws ArgumentError transform(GSE => GSM, Any[gei, gei, gei], t)
+    @test_throws ArgumentError sph2car(GEO(1, 2, 3))
+    @test_throws ArgumentError car2sph(SphericalPoint(GEO, 1, 0.5, 1))
 
     # frame and representation mismatch are caught
     @test_throws ArgumentError transform(GSE => GSM, gei, t)
