@@ -41,7 +41,8 @@ end
 
 sph2car(Br, Bθ, Bφ, _, θ, φ) = transpose(_sph_basis(sincos(θ)..., sincos(φ)...)) * SA[Br, Bθ, Bφ]
 sph2car(s::SphericalPoint) = sph2car(s.r, s.θ, s.φ)
-sph2car(B, s::SphericalPoint) = sph2car(B..., s.r, s.θ, s.φ)
+sph2car(r::_Tagged) = throw(ArgumentError("expected spherical coordinates, got $(typeof(r))"))
+car2sph(r::AbstractPoint) = throw(ArgumentError("expected Cartesian coordinates, got $(typeof(r))"))
 
 # rows: r̂, θ̂, φ̂
 _sph_basis(sinθ, cosθ, sinφ, cosφ) = SA[
