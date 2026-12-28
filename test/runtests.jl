@@ -57,7 +57,6 @@ end
     @test v != GSM(1, 2, 3) && !(v ≈ GSM(1, 2, 3)) && !(v ≈ SphericalPoint(GEO, 1, 2, 3))
     @test v != [1, 2, 3] && !isequal(v, [1, 2, 3])
     @test_throws MethodError v ≈ [1, 2, 3]
-    @test [v] ≈ Any[GEO(1.0, 2.0, 3.0)]
     @test hash(v) == hash(GEO(1.0, 2.0, 3.0)) && v == GEO(1.0, 2.0, 3.0)
     # promotion, conversion, and constructor validation
     @test [v, GEO(1.0, 2.0, 3.0)] isa Vector{FrameVector{Frame{:GEO}, Float64}}

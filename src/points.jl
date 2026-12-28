@@ -150,10 +150,8 @@ const _Tagged = Union{FrameVector, AbstractPoint}
 # (e.g. `GEO(1,0,0) ≈ SphericalPoint(GEO, 1, π/2, 0)` is `false`; convert with `GEO(s)` for geometric equality).
 # Untagged operands remain `MethodError` on `≈`; array `≈` is per-sample so each point keeps its own tolerance.
 Base.isapprox(::_Tagged, ::_Tagged; kw...) = false
-_array_isapprox(a, b; kw...) = axes(a) == axes(b) && all(((x, y),) -> isapprox(x, y; kw...), zip(a, b))
-Base.isapprox(a::AbstractArray{<:_Tagged}, b::AbstractArray{<:_Tagged}; kw...) = _array_isapprox(a, b; kw...)
-Base.isapprox(a::AbstractArray{<:_Tagged}, b::AbstractArray; kw...) = _array_isapprox(a, b; kw...)
-Base.isapprox(a::AbstractArray, b::AbstractArray{<:_Tagged}; kw...) = _array_isapprox(a, b; kw...)
+Base.isapprox(a::AbstractArray{<:_Tagged}, b::AbstractArray{<:_Tagged}; kw...) =
+    axes(a) == axes(b) && all(((x, y),) -> isapprox(x, y; kw...), zip(a, b))
 
 (f::AbstractBasis)(x, y, z) = FrameVector(f, x, y, z)
 (f::AbstractBasis)(𝐫) = FrameVector(f, 𝐫)
