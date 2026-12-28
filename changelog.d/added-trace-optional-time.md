@@ -1,1 +1,0 @@
-- `trace`, `find_footpoint`, and `find_magnetic_equator` accept `(pos, solver; model)` without `t` for time-independent ones (i.e. `model = GeoCotrans.at(IGRF(), t)`).

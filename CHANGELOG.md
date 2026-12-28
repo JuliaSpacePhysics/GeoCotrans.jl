@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.4.4] - 2026-12-28
+
+### Added
+
+- `SphericalGrid(frame, r, θ, φ)` for fast field evaluation on grids.
+- `t` may be omitted in `GeoCotrans.at` and the tracing functions for time-independent models.
+
+### Deprecated
+
+- Calling `GeoCotrans.at` fields with a vector of positions; broadcast instead.
+
 ## [0.4.0] - 2026-12-17
 
 ### Added
