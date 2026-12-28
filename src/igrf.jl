@@ -2,6 +2,25 @@ export IGRF
 
 include("igrf_coef.jl")
 
+const IGRF_max_year = 2030
+const IGRF_min_year = 1965
+const IGRF_degree = 13
+
+function _unpack_coeffs(g)
+    n = IGRF_degree
+    length(g) == (n + 1) * (n + 2) ÷ 2 || throw(DimensionMismatch("IGRF table length $(length(g)) does not match degree $n"))
+    return [m <= l ? g[l * (l + 1) ÷ 2 + 1 + m] : 0.0 for l in 0:n, m in 0:n]
+end
+
+const IGRF_COEFFS = let
+    years = IGRF_min_year:5:IGRF_max_year
+    table(c, dc, y) = haskey(c, y) ? c[y] : @. c[y - 5] + 5 * dc
+    TimeVaryingGaussCoefficients(
+        DateTime.(years),
+        [GaussCoefficients(_unpack_coeffs(table(IGRF_G, IGRF_DG, y)), _unpack_coeffs(table(IGRF_H, IGRF_DH, y))) for y in years]
+    )
+end
+
 """
     IGRF(; degree = 13, order = degree) :: SphericalHarmonicModel
 

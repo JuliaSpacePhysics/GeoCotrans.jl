@@ -1,3 +1,9 @@
+_get_igrf_dipole_coeffs(::Nothing) = _throw_missing_time()
+@inline function _get_igrf_dipole_coeffs(time)
+    c = IGRF_COEFFS(time)
+    return c.g[2, 1], c.g[2, 2], c.h[2, 2]
+end
+
 # Dipole unit vector in GEO coordinates (MAG +Z = geomagnetic north pole = -Gauss dipole vector).
 function calc_dipole_geo(time)
     g10, g11, h11 = _get_igrf_dipole_coeffs(time)
