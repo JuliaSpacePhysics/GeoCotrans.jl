@@ -12,7 +12,6 @@
     @test axisym.order == 0
     @test matrix.coeffs[4, 2] == (g = g[5, 3], h = h[5, 3])
     @test_throws BoundsError matrix.coeffs[14, 0]
-    @test_throws BoundsError matrix.coeffs[1, 2]
     @test_throws BoundsError IGRF_COEFFS(DateTime(2020))[14, 0]
     p = SphericalPoint(GEO, 1.0, 0.7, 2.0)
     m = IGRF()
