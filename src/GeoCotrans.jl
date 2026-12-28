@@ -68,12 +68,12 @@ VERSION >= v"1.11" && eval(Meta.parse("""
         SphericalHarmonicModel, GaussCoefficients
 """))
 
-include("info.jl")
 include("constants.jl")
-include("types.jl")
+include("frames.jl")
+include("points.jl")
+include("csys.jl")
 include("batch.jl")
 include("field_models.jl")
-include("gdz.jl")
 include("spherical_harmonics.jl")
 include("grid.jl")
 include("igrf.jl")
