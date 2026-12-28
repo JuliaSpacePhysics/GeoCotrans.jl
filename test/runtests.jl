@@ -195,7 +195,7 @@ end
     @test sm ≈ sm_geopack_true rtol = 1.0e-7
 end
 
-@testitem "rotation graph" begin
+@testitem "rotation composition" begin
     using Dates
     using LinearAlgebra
 

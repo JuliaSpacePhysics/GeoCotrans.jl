@@ -22,9 +22,8 @@ function sun_ecliptic(time)
     return deg2rad(mod(λ, 360)), deg2rad(ε)
 end
 
-sun_gei(time) = _sun_gei(sun_ecliptic(time)...)
-
-function _sun_gei(λ, ε)
+function sun_gei(time)
+    λ, ε = sun_ecliptic(time)
     sλ, cλ = sincos(λ)
     sε, cε = sincos(ε)
     return SA[cλ, cε * sλ, sε * sλ]

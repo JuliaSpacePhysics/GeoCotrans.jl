@@ -1,14 +1,4 @@
-export rotation, transform
-
-"""
-    rotation(from => to[, t])
-
-Rotation matrix taking vectors from reference frame `from` to `to` at time `t`, e.g. `rotation(GEI => GSM, t)`.
-"""
-function rotation end
-
-rotation(::F, ::F, ::Any) where {F <: Frame} = one(SMatrix{3, 3, Float64})
-@inline rotation(p::Pair, t = nothing) = rotation(p.first, p.second, t)
+export transform
 
 """
     transform(from => to, x[, t]; dim)
@@ -25,7 +15,6 @@ Vectors transform by rotation only; velocities and electric fields between rotat
 function transform end
 
 include("rotations.jl")
-include("derived.jl")
 include("bases.jl")
 include("gsw.jl")
 include("representations.jl")
@@ -34,40 +23,6 @@ for f in (:car2sph, :sph2car)
     @eval $f(rθφ) = $f(rθφ...)
     @eval $f(B, rθφ) = $f(B..., rθφ...)
     @eval export $f
-end
-
-# `rotations.jl` defines each edge in one direction; every other pair composes edges along a shortest path
-const edges = (
-    (:GEI, :GEO), (:GEI, :GSM), (:GEI, :GSE), (:GEI, :SM),
-    (:GEO, :GSM), (:GEO, :SM), (:GSE, :GSM), (:GEO, :MAG), (:GSM, :SM), (:J2000, :GEI),
-)
-
-for (A, B) in edges
-    @eval rotation(::Frame{$(QuoteNode(B))}, ::Frame{$(QuoteNode(A))}, t) = transpose(rotation($A, $B, t))
-end
-
-function _shortest_path(from, to)
-    prev = Dict(from => from)
-    queue = [from]
-    while !haskey(prev, to)
-        u = popfirst!(queue)
-        for (a, b) in edges, (p, q) in ((a, b), (b, a))
-            p == u && !haskey(prev, q) && (prev[q] = u; push!(queue, q))
-        end
-    end
-    path = [to]
-    while path[end] != from
-        push!(path, prev[path[end]])
-    end
-    return reverse!(path)
-end
-
-for A in FRAME_NAMES, B in FRAME_NAMES
-    path = _shortest_path(A, B)
-    length(path) > 2 || continue
-    R = foldl((R, i) -> :(rotation($(path[i]), $(path[i + 1]), t) * $R), 2:(length(path) - 1);
-        init = :(rotation($(path[1]), $(path[2]), t)))
-    @eval rotation(::Frame{$(QuoteNode(A))}, ::Frame{$(QuoteNode(B))}, t) = $R
 end
 
 @inline function _pair_csys(p::Pair)
