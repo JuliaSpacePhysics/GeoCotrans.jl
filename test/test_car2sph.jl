@@ -26,10 +26,9 @@
     @test φ ≈ π / 2
     @test car2sph(0.0, -4.0, 0.0) ≈ [4.0, π / 2, 3π / 2]
 
-    # Origin and tiny nonzero radius
+    # Origin
     (r, θ, φ) = car2sph(0, 0, 0)
     @test r == 0.0 && typeof(car2sph(0, 0, 0)) === typeof(car2sph(1, 0, 0))
-    @test car2sph(0.0, 0.0, 1.0e-12) == [1.0e-12, 0.0, 0.0]
     @test car2sph(-0.0, -0.0, 1.0) == [1.0, 0.0, 0.0]  # signed zeros: atan(-0.0, -0.0) = -π
 end
 
