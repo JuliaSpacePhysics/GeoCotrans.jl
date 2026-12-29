@@ -37,32 +37,21 @@ Base.hash(f::AbstractBasis, h::UInt) =
     (k = _frame_key(f); isnothing(k) ? invoke(hash, Tuple{Any, UInt}, f, h) : hash(k, h))
 Base.isapprox(a::AbstractBasis, b::AbstractBasis; kw...) = a == b
 
-const FrameDescriptions = Dict(
-    :GEI => "Geocentric Equatorial Inertial (GEI) reference frame.",
-    :GEO => "Geocentric Geographic (GEO) reference frame.",
-    :GSM => "Geocentric Solar Magnetospheric (GSM) reference frame.",
-    :GSE => "Geocentric Solar Ecliptic (GSE) reference frame.",
-    :MAG => "Geomagnetic (MAG) reference frame.",
-    :SM => "Solar Magnetic (SM) reference frame.",
-    :J2000 => "J2000 Geocentric Equatorial (J2000, EME2000) reference frame.",
+# name => (title, definition)
+const FRAMES = (;
+    GEI = ("Geocentric Equatorial Inertial (GEI)", "Z-axis is parallel to Earth's rotation axis (positive northward). X-axis points toward the vernal equinox (first point of Aries) of date. As in SPEDAS, mean and true of date (differing by nutation, < 20″, under the 0.01° accuracy) are not distinguished; J2000 maps to true of date."),
+    GEO = ("Geocentric Geographic (GEO)", "Z-axis is parallel to Earth's rotation axis (positive northward). X-axis passes through the intersection of the equator and the Greenwich meridian. Rotates with Earth."),
+    GSM = ("Geocentric Solar Magnetospheric (GSM)", "X points sunward from Earth's center. The X-Z plane is defined to contain Earth's dipole axis (positive North)."),
+    GSE = ("Geocentric Solar Ecliptic (GSE)", "X points sunward from Earth's center. Z-axis is perpendicular to the ecliptic plane (positive north)."),
+    MAG = ("Geomagnetic (MAG)", "Z-axis is parallel to Earth's magnetic dipole axis (positive northward). Y-axis is perpendicular to the plane containing the dipole and Earth's rotation axis."),
+    SM = ("Solar Magnetic (SM)", "Z-axis is parallel to Earth's magnetic dipole axis (positive northward). The X-Z plane contains the Earth-Sun direction."),
+    J2000 = ("J2000 Geocentric Equatorial (J2000, EME2000)", "Like GEI, but fixed at the mean equator and equinox of the J2000.0 epoch (2000-01-01T12:00 TT). Inertial."),
 )
 
-const FrameDefinitions = Dict(
-    :GEI => "Z-axis is parallel to Earth's rotation axis (positive northward). X-axis points toward the vernal equinox (first point of Aries) of date. As in SPEDAS, mean and true of date (differing by nutation, < 20″, under the 0.01° accuracy) are not distinguished; J2000 maps to true of date.",
-    :J2000 => "Like GEI, but fixed at the mean equator and equinox of the J2000.0 epoch (2000-01-01T12:00 TT). Inertial.",
-    :GEO => "Z-axis is parallel to Earth's rotation axis (positive northward). X-axis passes through the intersection of the equator and the Greenwich meridian. Rotates with Earth.",
-    :GSE => "X points sunward from Earth's center. Z-axis is perpendicular to the ecliptic plane (positive north).",
-    :SM => "Z-axis is parallel to Earth's magnetic dipole axis (positive northward). The X-Z plane contains the Earth-Sun direction.",
-    :GSM => "X points sunward from Earth's center. The X-Z plane is defined to contain Earth's dipole axis (positive North).",
-    :MAG => "Z-axis is parallel to Earth's magnetic dipole axis (positive northward). Y-axis is perpendicular to the plane containing the dipole and Earth's rotation axis."
-)
+for (sys, (title, definition)) in pairs(FRAMES)
+    doc = """$title reference frame.
 
-const FRAME_NAMES = (:GEI, :GEO, :GSM, :GSE, :MAG, :SM, :J2000)
-
-for sys in FRAME_NAMES
-    doc = """$(FrameDescriptions[sys])
-
-    $(get(FrameDefinitions, sys, ""))
+    $definition
     """
 
     @eval begin
@@ -72,7 +61,7 @@ for sys in FRAME_NAMES
     end
 end
 
-description(::Frame{S}) where {S} = FrameDescriptions[S]
+description(::Frame{S}) where {S} = "$(first(FRAMES[S])) reference frame."
 
 """
     frame(x) :: AbstractBasis or Nothing
@@ -82,9 +71,8 @@ Returns `nothing` for untagged values or unknown names.
 """
 frame(::Any) = nothing
 frame(f::AbstractBasis) = f
-const NAMED_FRAMES = Dict(String(n) => Frame{n}() for n in FRAME_NAMES)
-frame(s::AbstractString) = get(NAMED_FRAMES, uppercase(s), nothing)
-frame(s::Symbol) = frame(String(s))
+const NAMED_FRAMES = Dict(String(n) => Frame{n}() for n in keys(FRAMES))
+frame(s::Union{AbstractString, Symbol}) = get(NAMED_FRAMES, uppercase(String(s)), nothing)
 
 """
     representation(x) :: AbstractRepresentation or Nothing

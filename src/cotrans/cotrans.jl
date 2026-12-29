@@ -96,15 +96,13 @@ end
 # containers carrying their own times (e.g. DimArray, KeyedArray) or time-independent transforms
 @inline transform(p::Pair, A::AbstractMatrix; dim = nothing) = transform(p, A, _maybe_times(A, dim); dim)
 
-for F1 in FRAME_NAMES, F2 in FRAME_NAMES
+for F1 in keys(FRAMES), F2 in keys(FRAMES)
     F1 == F2 && continue
     a, b = Symbol(lowercase(String(F1))), Symbol(lowercase(String(F2)))
     func = Symbol(a, "2", b)
-    from_text = chopsuffix(FrameDescriptions[F1], " reference frame.")
-    to_text = chopsuffix(FrameDescriptions[F2], " reference frame.")
     doc = """GeoCotrans.$(func)(x[, t])
 
-    Transforms coordinate(s) `x` from $(from_text) to $(to_text) reference frame at time(s) `t`.
+    Transforms coordinate(s) `x` from $(first(FRAMES[F1])) to $(first(FRAMES[F2])) reference frame at time(s) `t`.
 
     Equivalent to [`transform`](@ref)`($F1 => $F2, x[, t])`.
     """
