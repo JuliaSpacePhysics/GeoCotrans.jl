@@ -22,15 +22,15 @@ Base.show(io::IO, g::SphericalGrid) = print(io, "SphericalGrid(", g.frame, ", si
 
 (m::MagneticFieldModel)(g::SphericalGrid, t = nothing; kw...) = at(m, t)(g; kw...)
 
-function (a::At)(g::SphericalGrid; from = nothing, to = nothing, kw...)
+function (a::At)(g::SphericalGrid; from = nothing, to = nothing)
     csys = _merge_csys(from, (g.frame, Spherical))
     b = !isnothing(a.csys) && first(a.csys) == g.frame ? a : at(a; from = csys)
-    B = _grid_values(b, g; kw...)
+    B = _grid_values(b, g)
     return _grid_output(B, g, csys, _csys(to, csys), a.t)
 end
 
 # Field components in the grid's local SphericalBasis
-_grid_values(a::At, g::SphericalGrid; kw...) = _pointwise_grid(a, g; kw...)
+_grid_values(a::At, g::SphericalGrid) = _pointwise_grid(a, g)
 
 function _grid_values(a::At{<:SphericalHarmonicModel}, g::SphericalGrid)
     # In the model's own frame, longitude separates from the harmonic sums.
@@ -38,11 +38,11 @@ function _grid_values(a::At{<:SphericalHarmonicModel}, g::SphericalGrid)
 end
 
 _add_grids!(x, y) = eltype(x) === promote_type(eltype(x), eltype(y)) ? (x .+= y) : map(+, x, y)
-_grid_values(a::At{<:FieldSum}, g::SphericalGrid; kw...) =
-    reduce(_add_grids!, map((m, R) -> _grid_values(At(m, a.csys, R, a.t), g; kw...), a.model.models, a.R))
+_grid_values(a::At{<:FieldSum}, g::SphericalGrid) =
+    reduce(_add_grids!, map((m, R) -> _grid_values(At(m, a.csys, R, a.t), g), a.model.models, a.R))
 
-_pointwise_grid(a, g; kw...) = map(g.grid) do (; r, θ, φ)
-    evaluate_model(a, SVector(r, θ, φ), (g.frame, Spherical), SphericalBasis(g.frame, θ, φ); kw...)
+_pointwise_grid(a, g) = map(g.grid) do (; r, θ, φ)
+    evaluate_model(a, SVector(r, θ, φ), (g.frame, Spherical), SphericalBasis(g.frame, θ, φ))
 end
 
 function _grid_output(B, g::SphericalGrid, csys, to, t)

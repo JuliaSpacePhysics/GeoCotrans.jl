@@ -76,13 +76,13 @@ representation(a::At) = representation(a.model)
 
 (m::MagneticFieldModel)(𝐫, t = nothing; kw...) = _bind_from(freeze(m, t), t, nothing)(𝐫; kw...)
 
-function (a::At)(𝐫; from = nothing, to = nothing, kw...)
+function (a::At)(𝐫; from = nothing, to = nothing)
     from_csys = _pos_csys(𝐫, from, something(a.csys, (nothing, Cartesian3)))
     _require_frame(from_csys[1])
     to_csys = _csys(to, from_csys)
     pos = _sample(𝐫)
     out = to_csys[2] === Cartesian3 ? to_csys[1] : _local_frame(to_csys..., transform_position(from_csys..., to_csys..., pos, a.t))
-    return FrameVector(out, evaluate_model(a, pos, from_csys, out; kw...))
+    return FrameVector(out, evaluate_model(a, pos, from_csys, out))
 end
 
 (a::At)(x::Number, y::Number, z::Number; kw...) = a((x, y, z); kw...)
@@ -99,18 +99,18 @@ end
 _ref_frame(f::AbstractReferenceFrame) = f
 _ref_frame(b::AbstractBasis) = _ref_frame(parent_frame(b))
 
-function evaluate_model(a::At, pos, from, out; kw...)
-    a.R isa UniformScaling && return evaluate_model(a.model, pos, a.t, from, out; kw...)
+function evaluate_model(a::At, pos, from, out)
+    a.R isa UniformScaling && return evaluate_model(a.model, pos, a.t, from, out)
     f, mf = a.csys[1], frame(a.model)
     if from[1] == f
         pos = a.R * to_cartesian(from[2], pos)
         from = (mf, Cartesian3)
     end
     if _ref_frame(out) == f
-        B = transpose(a.R) * evaluate_model(a.model, pos, a.t, from, mf; kw...)
+        B = transpose(a.R) * evaluate_model(a.model, pos, a.t, from, mf)
         return _rotate(f, out, B, a.t)
     end
-    return evaluate_model(a.model, pos, a.t, from, out; kw...)
+    return evaluate_model(a.model, pos, a.t, from, out)
 end
 function Base.show(io::IO, a::At)
     print(io, "at(", a.model)
@@ -131,15 +131,15 @@ function (m::MagneticFieldModel)(xs::_Batch, ts; dim = nothing, from = nothing, 
     end
 end
 
-function evaluate_model(model, pos, t, from, out; kw...)
+function evaluate_model(model, pos, t, from, out)
     csys = eval_csys(model, from)
     model_pos = transform_position(from..., csys..., pos, t)
-    B = evalmodel(model, csys[2], model_pos, t; kw...)
+    B = evalmodel(model, csys[2], model_pos, t)
     return _rotate(_local_frame(csys..., model_pos), out, SVector{3}(B), t)
 end
 
 eval_csys(model, from) = (_native_frame(model), representation(model))
-evalmodel(m, ::AbstractRepresentation, 𝐫, t; kw...) = evalmodel(m, _components(𝐫)..., t; kw...)
+evalmodel(m, ::AbstractRepresentation, 𝐫, t) = evalmodel(m, _components(𝐫)..., t)
 
 Base.:+(a::MagneticFieldModel, b::MagneticFieldModel) = FieldSum((_terms(a)..., _terms(b)...))
 
@@ -159,9 +159,9 @@ freeze(m::FieldSum, t) = FieldSum(map(x -> freeze(x, t), m.models))
 _materialize(m::FieldSum) = FieldSum(map(_materialize, m.models))
 # one rotation per term, as native frames can differ
 _rotation_to(m::FieldSum, f, t) = map(x -> _rotation_to(x, f, t), m.models)
-function evaluate_model(a::At{<:FieldSum}, pos, from, out; kw...)
+function evaluate_model(a::At{<:FieldSum}, pos, from, out)
     return reduce(+, map(a.model.models, a.R) do m, R
-        evaluate_model(At(m, a.csys, R, a.t), pos, from, out; kw...)
+        evaluate_model(At(m, a.csys, R, a.t), pos, from, out)
     end)
 end
 Base.show(io::IO, m::FieldSum) = join(io, m.models, " + ")
