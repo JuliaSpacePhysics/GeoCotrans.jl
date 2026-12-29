@@ -37,7 +37,6 @@ Base.length(::FrameVector) = 3
 Base.firstindex(::FrameVector) = 1
 Base.lastindex(::FrameVector) = 3
 Base.iterate(v::FrameVector, state...) = iterate(Tuple(v), state...)
-Base.broadcastable(v::FrameVector) = Ref(v)
 
 Base.@propagate_inbounds function Base.getindex(v::FrameVector, i::Integer)
     @boundscheck 1 <= i <= 3 || throw(BoundsError(v, i))
@@ -70,11 +69,6 @@ LinearAlgebra.normalize(v::FrameVector, p::Real = 2) = FrameVector(v.frame, norm
 Base.zero(v::FrameVector) = FrameVector(v.frame, zero(v.x), zero(v.y), zero(v.z))
 Base.zero(::Type{FrameVector{F, T}}) where {F <: AbstractBasis, T} =
     Base.issingletontype(F) ? FrameVector(F(), zero(T), zero(T), zero(T)) : throw(MethodError(zero, (FrameVector{F, T},)))
-
-Base.:(==)(a::FrameVector, b::FrameVector) = a.frame == b.frame && Tuple(a) == Tuple(b)
-Base.isequal(a::FrameVector, b::FrameVector) = isequal(a.frame, b.frame) && isequal(Tuple(a), Tuple(b))
-Base.hash(v::FrameVector, h::UInt) = hash(Tuple(v), hash(v.frame, h))
-Base.isapprox(a::FrameVector, b::FrameVector; kw...) = isapprox(a.frame, b.frame) && isapprox(SVector(a), SVector(b); kw...)
 
 """
     SphericalPoint(frame, r, θ, φ)
@@ -134,22 +128,21 @@ representation(::GeodeticPoint) = Geodetic
 Base.Tuple(g::GeodeticPoint) = (g.lat, g.lon, g.alt)
 Base.show(io::IO, g::GeodeticPoint) = print(io, "GeodeticPoint(lat=", g.lat, ", lon=", g.lon, ", alt=", g.alt, ")")
 
-Base.broadcastable(p::AbstractPoint) = Ref(p)
-Base.:(==)(a::AbstractPoint, b::AbstractPoint) =
-    frame(a) == frame(b) && representation(a) == representation(b) && Tuple(a) == Tuple(b)
-Base.isequal(a::AbstractPoint, b::AbstractPoint) =
-    isequal(frame(a), frame(b)) && representation(a) === representation(b) && isequal(Tuple(a), Tuple(b))
-Base.hash(p::AbstractPoint, h::UInt) = hash(Tuple(p), hash(frame(p), hash(representation(p), h)))
-Base.isapprox(a::AbstractPoint, b::AbstractPoint; kw...) =
-    isapprox(frame(a), frame(b)) && representation(a) == representation(b) &&
-    isapprox(to_cartesian(representation(a), a), to_cartesian(representation(b), b); kw...)
-
 const _Tagged = Union{FrameVector, AbstractPoint}
+
+Base.broadcastable(p::_Tagged) = Ref(p)
 
 # `==` and `≈` compare tagged `(frame, representation, components)` without implicit conversion
 # (e.g. `GEO(1,0,0) ≈ SphericalPoint(GEO, 1, π/2, 0)` is `false`; convert with `GEO(s)` for geometric equality).
 # Untagged operands remain `MethodError` on `≈`; array `≈` is per-sample so each point keeps its own tolerance.
-Base.isapprox(::_Tagged, ::_Tagged; kw...) = false
+Base.:(==)(a::_Tagged, b::_Tagged) =
+    frame(a) == frame(b) && representation(a) == representation(b) && Tuple(a) == Tuple(b)
+Base.isequal(a::_Tagged, b::_Tagged) =
+    isequal(frame(a), frame(b)) && representation(a) === representation(b) && isequal(Tuple(a), Tuple(b))
+Base.hash(p::_Tagged, h::UInt) = hash(Tuple(p), hash(frame(p), hash(representation(p), h)))
+Base.isapprox(a::_Tagged, b::_Tagged; kw...) =
+    isapprox(frame(a), frame(b)) && representation(a) == representation(b) &&
+    isapprox(to_cartesian(representation(a), a), to_cartesian(representation(b), b); kw...)
 Base.isapprox(a::AbstractArray{<:_Tagged}, b::AbstractArray{<:_Tagged}; kw...) =
     axes(a) == axes(b) && all(((x, y),) -> isapprox(x, y; kw...), zip(a, b))
 
