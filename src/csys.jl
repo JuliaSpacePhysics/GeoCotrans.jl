@@ -46,5 +46,15 @@ end
 
 _csys(x, default = (nothing, Cartesian3)) = _merge_csys(x, (nothing, nothing), default)
 _to_csys(to, f0) = (isnothing(to) && _throw_unknown_frame(to); _csys(to, (f0, Cartesian3)))
-_pos_csys(x::_Tagged, from = nothing, _ = nothing) = _merge_csys(from, (frame(x), representation(x)))
+_pos_csys(x::_Tagged, from, _ = nothing) = _merge_csys(from, (frame(x), representation(x)))
 _pos_csys(::Any, from, default = (nothing, Cartesian3)) = _csys(from, default)
+
+# Components of `v`, tagged or not, as coordinates in `csys`
+function _components_in(csys, v)
+    _pos_csys(v, csys)
+    c = _components(v)
+    length(c) == 3 || throw(DimensionMismatch("expected 3 components, got $(length(c))"))
+    return c[1], c[2], c[3]
+end
+_components(c::_Tagged) = Tuple(c)
+_components(𝐫) = 𝐫

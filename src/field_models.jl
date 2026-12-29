@@ -121,9 +121,6 @@ function Base.show(io::IO, a::At)
     return print(io, ")")
 end
 
-_components(c::_Tagged) = Tuple(c)
-_components(𝐫) = 𝐫
-
 (m::MagneticFieldModel)(xs::_Batch; dim = nothing, kw...) = m(xs, _maybe_times(xs, dim); dim, kw...)
 # one time: bind it once with `at`, which hoists time-only work; per-sample times evaluate directly, as `at` costs more than one evaluation
 function (m::MagneticFieldModel)(xs::_Batch, ts; dim = nothing, from = nothing, kw...)

@@ -21,11 +21,7 @@ end
 # and elementwise broadcasting/algebra across Base and LinearAlgebra.
 
 FrameVector(f::AbstractBasis, x, y, z) = FrameVector(f, promote(x, y, z)...)
-function FrameVector(f::AbstractBasis, v)
-    _pos_csys(v, (f, Cartesian3))
-    length(v) == 3 || throw(DimensionMismatch("expected 3 components, got $(length(v))"))
-    return FrameVector(f, v[1], v[2], v[3])
-end
+FrameVector(f::AbstractBasis, v) = FrameVector(f, _components_in((f, Cartesian3), v)...)
 
 Base.promote_rule(::Type{FrameVector{F, T1}}, ::Type{FrameVector{F, T2}}) where {F <: AbstractBasis, T1, T2} =
     FrameVector{F, promote_type(T1, T2)}
@@ -94,12 +90,7 @@ struct SphericalPoint{F <: AbstractReferenceFrame, T} <: AbstractPoint
 end
 
 SphericalPoint(f::AbstractReferenceFrame, r, θ, φ) = SphericalPoint(f, promote(r, θ, φ)...)
-function SphericalPoint(f::AbstractReferenceFrame, rθφ)
-    _pos_csys(rθφ, (f, Spherical))
-    rθφ isa SphericalPoint && return SphericalPoint(f, rθφ.r, rθφ.θ, rθφ.φ)
-    length(rθφ) == 3 || throw(DimensionMismatch("expected 3 components, got $(length(rθφ))"))
-    return SphericalPoint(f, rθφ[1], rθφ[2], rθφ[3])
-end
+SphericalPoint(f::AbstractReferenceFrame, rθφ) = SphericalPoint(f, _components_in((f, Spherical), rθφ)...)
 
 Base.promote_rule(::Type{SphericalPoint{F, T1}}, ::Type{SphericalPoint{F, T2}}) where {F <: AbstractReferenceFrame, T1, T2} =
     SphericalPoint{F, promote_type(T1, T2)}
@@ -131,12 +122,7 @@ end
 
 GeodeticPoint(lat, lon, alt = 0) = GeodeticPoint(promote(lat, lon, alt)...)
 GeodeticPoint(; lat, lon, alt = 0) = GeodeticPoint(lat, lon, alt)
-GeodeticPoint(g::GeodeticPoint) = g
-function GeodeticPoint(v)
-    _pos_csys(v, (GEO, Geodetic))
-    length(v) == 3 || throw(DimensionMismatch("expected 3 components, got $(length(v))"))
-    return GeodeticPoint(v[1], v[2], v[3])
-end
+GeodeticPoint(v) = GeodeticPoint(_components_in((GEO, Geodetic), v)...)
 
 Base.promote_rule(::Type{GeodeticPoint{T1}}, ::Type{GeodeticPoint{T2}}) where {T1, T2} =
     GeodeticPoint{promote_type(T1, T2)}
