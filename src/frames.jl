@@ -66,7 +66,7 @@ description(::Frame{S}) where {S} = "$(first(FRAMES[S])) reference frame."
 """
     frame(x) :: AbstractBasis or Nothing
 
-Reference frame or basis of coordinate, model, or spec `x`, or look up a frame by name (e.g. `frame("gse") === GSE`, case-insensitive).
+Reference frame or basis of coordinate, model, or frame `x`, or look up a frame by name (e.g. `frame("gse") === GSE`, case-insensitive).
 Returns `nothing` for untagged values or unknown names.
 """
 frame(::Any) = nothing
@@ -77,7 +77,7 @@ frame(s::Union{AbstractString, Symbol}) = get(NAMED_FRAMES, uppercase(String(s))
 """
     representation(x) :: AbstractRepresentation or Nothing
 
-Coordinate representation (`Cartesian3`, `Spherical`, `Geodetic`) of coordinate, model, or spec `x`, or `nothing` if untagged.
+Coordinate representation (`Cartesian3`, `Spherical`, `Geodetic`) of coordinate, model, frame, or representation `x`, or `nothing` if untagged.
 """
 representation(::Any) = nothing
 representation(::AbstractBasis) = Cartesian3

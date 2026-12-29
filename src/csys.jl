@@ -7,8 +7,8 @@ _check_frame_match(expected, got) = expected == got || _throw_frame_mismatch(exp
 @noinline _throw_frame_mismatch(expected, got) =
     throw(ArgumentError("frame mismatch: expected $(repr(expected)), got $(repr(got))"))
 
-frame(csys::Tuple{AbstractBasis, AbstractRepresentation}) = csys[1]
-representation(csys::Tuple{AbstractBasis, AbstractRepresentation}) = csys[2]
+@deprecate frame(csys::Tuple{AbstractBasis, AbstractRepresentation}) csys[1] false
+@deprecate representation(csys::Tuple{AbstractBasis, AbstractRepresentation}) csys[2] false
 
 _eltype_csys(::Type{<:FrameVector{F}}) where {F} = Base.issingletontype(F) ? (F(), Cartesian3) : nothing
 _eltype_csys(::Type{<:SphericalPoint{F}}) where {F} = Base.issingletontype(F) ? (F(), Spherical) : nothing

@@ -1,0 +1,1 @@
+- `GeoCotrans.frame` and `GeoCotrans.representation` of a `(frame, representation)` tuple; destructure it instead.
